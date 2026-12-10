@@ -1,6 +1,15 @@
 import { randomUUID } from "node:crypto";
-import type { Readable } from "node:stream";
-import { DeleteObjectsCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  AbortMultipartUploadCommand,
+  CompleteMultipartUploadCommand,
+  CreateMultipartUploadCommand,
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+  UploadPartCommand,
+} from "@aws-sdk/client-s3";
 import sharp from "sharp";
 import type { Config } from "../config";
 import type { StoredPhoto } from "../db/schema";
@@ -9,8 +18,14 @@ import { HttpError } from "../errors";
 export interface PhotoStorage {
   /** `private`: not to be cached anywhere (customers' documents). */
   put(key: string, body: Buffer, contentType: string, opts?: { private?: boolean }): Promise<void>;
-  /** Stores a large file (a video) as it arrives, without holding it all in memory. */
-  putStream(key: string, body: Readable, length: number, contentType: string): Promise<void>;
+  /**
+   * A large file (a video) in parts: start, send the parts (any order), then
+   * complete, which joins them and gives the file's size; or abort.
+   */
+  startUpload(key: string, contentType: string): Promise<string>;
+  uploadPart(key: string, uploadId: string, partNumber: number, body: Buffer): Promise<string>;
+  completeUpload(key: string, uploadId: string, etags: string[]): Promise<number>;
+  abortUpload(key: string, uploadId: string): Promise<void>;
   /** The stored bytes, or null when there is no such file. */
   get(key: string): Promise<Buffer | null>;
   remove(keys: string[]): Promise<void>;
@@ -24,6 +39,10 @@ export function backblazeStorage(config: Config): PhotoStorage {
     endpoint: config.BACKBLAZE_ENDPOINT,
     region: config.BACKBLAZE_REGION ?? "us-east-1",
     credentials: { accessKeyId: config.BACKBLAZE_KEY_ID!, secretAccessKey: config.BACKBLAZE_APP_KEY! },
+    // Newer AWS SDKs send streamed uploads (videos) as "aws-chunked" with a
+    // trailing checksum, which Backblaze rejects. Checksums only where S3 requires them.
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
   });
   const host = new URL(config.BACKBLAZE_ENDPOINT!).host; // s3.<region>.backblazeb2.com
   const base = (config.BACKBLAZE_PUBLIC_URL ?? `https://${bucket}.${host}`).replace(/\/$/, "");
@@ -40,17 +59,30 @@ export function backblazeStorage(config: Config): PhotoStorage {
         }),
       );
     },
-    async putStream(key, body, length, contentType) {
+    async startUpload(key, contentType) {
+      const out = await client.send(
+        new CreateMultipartUploadCommand({ Bucket: bucket, Key: key, ContentType: contentType, CacheControl: "public, max-age=31536000, immutable" }),
+      );
+      return out.UploadId!;
+    },
+    async uploadPart(key, uploadId, partNumber, body) {
+      const out = await client.send(new UploadPartCommand({ Bucket: bucket, Key: key, UploadId: uploadId, PartNumber: partNumber, Body: body }));
+      return out.ETag!;
+    },
+    async completeUpload(key, uploadId, etags) {
       await client.send(
-        new PutObjectCommand({
+        new CompleteMultipartUploadCommand({
           Bucket: bucket,
           Key: key,
-          Body: body,
-          ContentLength: length,
-          ContentType: contentType,
-          CacheControl: "public, max-age=31536000, immutable",
+          UploadId: uploadId,
+          MultipartUpload: { Parts: etags.map((ETag, i) => ({ ETag, PartNumber: i + 1 })) },
         }),
       );
+      const head = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+      return head.ContentLength ?? 0;
+    },
+    async abortUpload(key, uploadId) {
+      await client.send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: key, UploadId: uploadId }));
     },
     async get(key) {
       try {
@@ -72,15 +104,33 @@ export function backblazeStorage(config: Config): PhotoStorage {
 /** Keeps photos in memory; for development without Backblaze, and for tests. */
 export function memoryStorage(): PhotoStorage & { files: Map<string, Buffer> } {
   const files = new Map<string, Buffer>();
+  const uploads = new Map<string, Map<number, Buffer>>();
   return {
     files,
     async put(key, body) {
       files.set(key, body);
     },
-    async putStream(key, body) {
-      const chunks: Buffer[] = [];
-      for await (const c of body) chunks.push(Buffer.from(c as Buffer));
-      files.set(key, Buffer.concat(chunks));
+    async startUpload() {
+      const id = randomUUID();
+      uploads.set(id, new Map());
+      return id;
+    },
+    async uploadPart(_key, uploadId, n, body) {
+      const parts = uploads.get(uploadId);
+      if (!parts) throw new Error("no such upload");
+      parts.set(n, Buffer.from(body));
+      return `"etag-${n}-${body.length}"`;
+    },
+    async completeUpload(key, uploadId, etags) {
+      const parts = uploads.get(uploadId);
+      if (!parts || etags.some((_, i) => !parts.has(i + 1))) throw new Error("missing parts");
+      const file = Buffer.concat(etags.map((_, i) => parts.get(i + 1)!));
+      files.set(key, file);
+      uploads.delete(uploadId);
+      return file.length;
+    },
+    async abortUpload(_key, uploadId) {
+      uploads.delete(uploadId);
     },
     async get(key) {
       return files.get(key) ?? null;

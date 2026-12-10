@@ -9,6 +9,7 @@ import { ApiError, adminUploadVideo, uploadVideo } from "@/lib/api";
  * The parent gets the API's answer.
  */
 export function VideoUpload<T>({
+  /** The route that starts the upload (…/upload). */
   path,
   label,
   current,
@@ -16,6 +17,7 @@ export function VideoUpload<T>({
   onRemove,
   capture = false,
   publicPath = false,
+  extra,
 }: {
   path: string;
   label: string;
@@ -27,6 +29,8 @@ export function VideoUpload<T>({
   capture?: boolean;
   /** `path` is a public API path (no login), e.g. under the customer's contract link. */
   publicPath?: boolean;
+  /** More to send with the start of the upload, worked out from the file. */
+  extra?: (file: File) => Promise<object>;
 }) {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +44,7 @@ export function VideoUpload<T>({
     }
     setProgress(0);
     try {
-      onDone(await (publicPath ? uploadVideo<T>(path, file, setProgress) : adminUploadVideo<T>(path, file, setProgress)));
+      onDone(await (publicPath ? uploadVideo<T>(path, file, setProgress) : adminUploadVideo<T>(path, file, setProgress, extra ? await extra(file) : {})));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Video nije poslan.");
     } finally {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FREE_TRIAL_DAYS, isAirportPickup, isDeliveryPickup, type PublicVan, type ReviewSummary, type Settings, type Terms, type VanLimits, type VanService, type VideoUrl } from "@kombi/shared";
+import { Video360 } from "./Video360";
 import { km } from "@/lib/format";
 import { dict, ownerText, type Locale } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
@@ -336,16 +337,20 @@ export function SpinVideo({ video, name, locale = "bs" }: { video?: VideoUrl | n
       <div className="wrap split">
         <div>
           <h2 id="video-h" className="display h-lg">
-            {t.title[0]}
+            {(video.spherical ? t.title360 : t.title)[0]}
             <br />
-            {t.title[1]}
+            {(video.spherical ? t.title360 : t.title)[1]}
           </h2>
-          <p className="note">{t.note}</p>
+          <p className="note">{video.spherical ? t.note360 : t.note}</p>
         </div>
-        <video className="spin-video" controls playsInline preload="metadata" aria-label={name}>
-          <source src={video.url} type={video.contentType === "video/quicktime" ? "video/mp4" : video.contentType} />
-          <source src={video.url} type={video.contentType} />
-        </video>
+        {video.spherical ? (
+          <Video360 url={video.url} contentType={video.contentType} label={name} texts={t.player} />
+        ) : (
+          <video className="spin-video" controls playsInline preload="metadata" aria-label={name}>
+            <source src={video.url} type={video.contentType === "video/quicktime" ? "video/mp4" : video.contentType} />
+            <source src={video.url} type={video.contentType} />
+          </video>
+        )}
       </div>
     </section>
   );

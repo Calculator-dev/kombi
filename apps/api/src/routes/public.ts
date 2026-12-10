@@ -1,10 +1,11 @@
-import { Router } from "express";
+import express, { Router } from "express";
 import multer from "multer";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import {
   DOCUMENT_KINDS,
   HANDOVER_SIDES,
+  VIDEO_PART_BYTES,
   MAX_DOCUMENT_BYTES,
   MAX_FILES_PER_DOCUMENT,
   MAX_EXTRAS,
@@ -33,8 +34,8 @@ import { recordVanEvent } from "../services/stats";
 import { getUser } from "../services/users";
 import { companyPage, ensureSlug } from "../services/company";
 import { servicesOf } from "../services/services";
-import { handoverOf, removeHandoverVideo, renterRecording, setHandoverVideo } from "../services/videos";
-import { getPublicVan, listPublicVans, logoUrl, ownerLogos, ownerOf, pricingOf, publicLimits, searchVans, toCard, toPublicVan } from "../services/vans";
+import { completeVideoUpload, handoverOf, removeHandoverVideo, renterRecording, startVideoUpload, ticketSecret, uploadVideoPart } from "../services/videos";
+import { getPublicVan, listPublicVans, logoUrl, ownerLogos, ownerOf, pricingOf, publicLimits, searchVans, toCard, toOwnerVan, toPublicVan } from "../services/vans";
 
 const isoDate = z.string().refine(isIsoDate, "Neispravan datum");
 const slug = z.string().regex(/^[a-z0-9-]{1,80}$/);
@@ -192,19 +193,68 @@ export function publicRoutes({ db, config, notifier, storage, now }: Deps): Rout
   const renterVideos = async (bookingId: string) =>
     ((await handoverOf(db.orm, storage, [bookingId])).get(bookingId) ?? []).filter((v) => v.by === "renter");
 
-  r.put("/contracts/:token/handover/:side", contractLimiter, async (req, res) => {
-    const { b, vanName, ownerId } = await confirmedByToken(req.params.token);
+  /** Starts the upload of the customer's video of one side (parts go to /api/uploads). */
+  r.post("/contracts/:token/handover/:side/upload", contractLimiter, async (req, res) => {
+    const { b } = await confirmedByToken(req.params.token);
     const side = z.enum(HANDOVER_SIDES).parse(req.params.side);
     const window = renterRecording(b, today());
     if (!window.open) {
       throw new HttpError(409, "not_now", today() < window.from ? "Vozilo snimate kad ga vraćate, od dana preuzimanja." : "Rok za snimanje vozila je prošao.");
     }
-    const before = (await renterVideos(b.id)).length;
-    await setHandoverVideo(db.orm, storage, b.id, "return", side, req, "renter");
-    const after = await renterVideos(b.id);
+    const input = z.object({ contentType: z.string().max(100), size: z.number().int() }).parse(req.body);
+    res.status(201).json(await startVideoUpload(storage, ticketSecret(config), { kind: "handover", bookingId: b.id, stage: "return", side, by: "renter" }, input));
+  });
+
+  // Video uploads in parts: the ticket from one of the "…/upload" calls above
+  // (or in the admin API) says what the video is for and who started it.
+  const uploadLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: config.NODE_ENV === "test" ? 100_000 : 2000, standardHeaders: "draft-8", legacyHeaders: false });
+  const ticketParam = z.string().max(2000).regex(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+
+  r.put(
+    "/uploads/:ticket/parts/:n",
+    uploadLimiter,
+    express.raw({ type: () => true, limit: VIDEO_PART_BYTES + 64 * 1024 }),
+    async (req, res) => {
+      const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      const etag = await uploadVideoPart(storage, ticketSecret(config), ticketParam.parse(req.params.ticket), Number(req.params.n), body);
+      res.json({ etag });
+    },
+  );
+
+  /** Joins the parts and saves the video; answers as the start call's own route would. */
+  r.post("/uploads/:ticket/complete", uploadLimiter, async (req, res) => {
+    const { etags } = z.object({ etags: z.array(z.string().max(200)).min(1).max(1000) }).parse(req.body);
+    const ticket = ticketParam.parse(req.params.ticket);
+    // For the customer's videos: whether this completes all four, to tell the owner once.
+    let peek: { target?: { kind: string; bookingId?: string; by?: string } } = {};
+    try {
+      peek = JSON.parse(Buffer.from(ticket.split(".")[0]!, "base64url").toString());
+    } catch {
+      // A bad ticket is refused just below.
+    }
+    const before = peek.target?.kind === "handover" && peek.target.by === "renter" ? (await renterVideos(peek.target.bookingId!)).length : 0;
+    const target = await completeVideoUpload(db.orm, storage, ticketSecret(config), ticket, etags);
+    if (target.kind === "spin") {
+      const [van] = await db.orm.select().from(schema.vans).where(eq(schema.vans.id, target.vanId));
+      res.json(toOwnerVan(storage, van!));
+      return;
+    }
+    const all = (await handoverOf(db.orm, storage, [target.bookingId])).get(target.bookingId) ?? [];
+    if (target.by === "owner") {
+      res.json(all);
+      return;
+    }
+    const after = all.filter((v) => v.by === "renter");
     if (before < HANDOVER_SIDES.length && after.length === HANDOVER_SIDES.length) {
-      const owner = ownerId ? await getUser(db.orm, ownerId) : null;
-      void notifier.renterFilmedReturn({ ...b, vanName }, owner?.email ?? null);
+      const [row] = await db.orm
+        .select({ b: schema.bookings, vanName: schema.vans.name, ownerId: schema.vans.ownerId })
+        .from(schema.bookings)
+        .innerJoin(schema.vans, eq(schema.vans.id, schema.bookings.vanId))
+        .where(eq(schema.bookings.id, target.bookingId));
+      if (row) {
+        const owner = row.ownerId ? await getUser(db.orm, row.ownerId) : null;
+        void notifier.renterFilmedReturn({ ...row.b, vanName: row.vanName }, owner?.email ?? null);
+      }
     }
     res.json(after);
   });

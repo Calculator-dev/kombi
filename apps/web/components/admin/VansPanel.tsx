@@ -5,7 +5,7 @@ import { BRANDS, FEATURES, FUELS, GEARBOXES, PLAN_INFO, guessBrand, kindOf, plan
 import { BrandLogo } from "../BrandLogo";
 import { ServicesPanel } from "./ServicesPanel";
 import { VideoUpload } from "./VideoUpload";
-import { ApiError, adminApi } from "@/lib/api";
+import { ApiError, adminApi, looksSpherical } from "@/lib/api";
 import { km } from "@/lib/format";
 import { PhotoManager } from "./PhotoManager";
 import { SpinManager } from "./SpinManager";
@@ -202,15 +202,36 @@ function VanEditor({
         <div style={{ marginTop: 24 }}>
           <h3 style={{ margin: "0 0 6px", fontSize: 17 }}>Video obilaska</h3>
           <p className="caption" style={{ margin: "0 0 12px" }}>
-            Polako obiđite vozilo s telefonom (i unutrašnjost, ako želite). Prikazuje se uz 360° pogled. MP4 ili MOV, do 500 MB.
+            Polako obiđite vozilo s telefonom (i unutrašnjost, ako želite), ili dodajte video sa 360° kamere, izvezen kao MP4.
+            Prikazuje se uz 360° pogled. MP4 ili MOV, do 500 MB.
           </p>
           <VideoUpload<OwnerVan>
-            path={`/vans/${van.id}/spin-video`}
+            path={`/vans/${van.id}/spin-video/upload`}
             label="Dodaj video"
             current={van.spinVideo}
             onDone={onSaved}
             onRemove={async () => onSaved(await adminApi<OwnerVan>(`/vans/${van.id}/spin-video`, { method: "DELETE" }))}
+            extra={async (file) => ({ spherical: await looksSpherical(file) })}
           />
+          {van.spinVideo && (
+            <label className="check" style={{ marginTop: 12 }}>
+              <input
+                type="checkbox"
+                checked={Boolean(van.spinVideo.spherical)}
+                onChange={async (e) => {
+                  try {
+                    onSaved(await adminApi<OwnerVan>(`/vans/${van.id}/spin-video`, { method: "PATCH", json: { spherical: e.target.checked } }));
+                  } catch (err) {
+                    alert(err instanceof Error ? err.message : "Nije sačuvano.");
+                  }
+                }}
+              />
+              <span>
+                Ovo je 360° video (snimljen 360 kamerom, npr. Insta360 ili GoPro Max): kupci ga gledaju okrećući se prstom.
+                Prepoznajemo ga sami kad je video duplo širi nego viši.
+              </span>
+            </label>
+          )}
         </div>
       </section>
 
