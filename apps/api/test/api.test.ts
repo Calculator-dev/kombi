@@ -94,6 +94,28 @@ async function as(who: { id: string; email: string }) {
   };
 }
 
+/**
+ * Uploads a video the way the site does: start (`start` sends the type and
+ * size to the route's "…/upload"), then the parts, then complete. Answers the
+ * start's response if it was refused, otherwise the completion's.
+ */
+async function sendVideo(start: (b: object) => request.Test, file: Buffer, contentType = "video/mp4") {
+  const s = await start({ contentType, size: file.length });
+  if (s.status !== 201) return s;
+  const { ticket, partSize, parts } = s.body as { ticket: string; partSize: number; parts: number };
+  const etags: string[] = [];
+  for (let n = 1; n <= parts; n++) {
+    const part = await request(app).put(`/api/uploads/${ticket}/parts/${n}`).set("Content-Type", "application/octet-stream").send(file.subarray((n - 1) * partSize, n * partSize)).expect(200);
+    etags.push(part.body.etag);
+  }
+  return request(app).post(`/api/uploads/${ticket}/complete`).send({ etags });
+}
+
+function expectStatus(res: request.Response, status: number) {
+  expect(res.status, JSON.stringify(res.body)).toBe(status);
+  return res;
+}
+
 async function photo(): Promise<Buffer> {
   return sharp({ create: { width: 2400, height: 1600, channels: 3, background: "#d33" } }).jpeg().toBuffer();
 }
@@ -869,14 +891,14 @@ describe("makes, company page, logo, service history and videos", () => {
   it("takes a 360° walk-around video", async () => {
     const amir = await as(AMIR);
     const [mine] = (await amir.get("/api/admin/vans")).body as { id: string; slug: string }[];
-    await amir.put(`/api/admin/vans/${mine!.id}/spin-video`).set("Content-Type", "image/png").send(video).expect(415);
-    const van = (await amir.put(`/api/admin/vans/${mine!.id}/spin-video`).set("Content-Type", "video/mp4").send(video).expect(200)).body;
+    expectStatus(await sendVideo((x) => amir.post(`/api/admin/vans/${mine!.id}/spin-video/upload`).send(x), video, "image/png"), 415);
+    const van = expectStatus(await sendVideo((x) => amir.post(`/api/admin/vans/${mine!.id}/spin-video/upload`).send(x), video, "video/mp4"), 200).body;
     expect(van.spinVideo).toMatchObject({ contentType: "video/mp4" });
     const key = van.spinVideo.url.replace("/api/dev-photos/", "");
     expect(storage.files.get(key)!.length).toBe(video.length);
     expect((await request(app).get(`/api/vans/${mine!.slug}`)).body.spinVideo.url).toBe(van.spinVideo.url);
     // Replacing it removes the old file.
-    const again = (await amir.put(`/api/admin/vans/${mine!.id}/spin-video`).set("Content-Type", "video/quicktime").send(video).expect(200)).body;
+    const again = expectStatus(await sendVideo((x) => amir.post(`/api/admin/vans/${mine!.id}/spin-video/upload`).send(x), video, "video/quicktime"), 200).body;
     expect(again.spinVideo.url).toMatch(/\.mov$/);
     expect(storage.files.has(key)).toBe(false);
     await amir.delete(`/api/admin/vans/${mine!.id}/spin-video`).expect(200);
@@ -894,13 +916,14 @@ describe("makes, company page, logo, service history and videos", () => {
       .expect(201);
     const b = ((await amir.get("/api/admin/bookings")).body as { id: string; ref: string; contractToken: string }[]).find((x) => x.ref === created.body.ref)!;
     // Only for a confirmed rental.
-    await amir.put(`/api/admin/bookings/${b.id}/handover/pickup/front`).set("Content-Type", "video/mp4").send(video).expect(409);
+    expectStatus(await sendVideo((x) => amir.post(`/api/admin/bookings/${b.id}/handover/pickup/front/upload`).send(x), video, "video/mp4"), 409);
     await amir.patch(`/api/admin/bookings/${b.id}`).send({ status: "confirmed" }).expect(200);
-    await amir.put(`/api/admin/bookings/${b.id}/handover/pickup/top`).set("Content-Type", "video/mp4").send(video).expect(400);
-    await amir.put(`/api/admin/bookings/${b.id}/handover/pickup/front`).set("Content-Type", "video/mp4").send(video).expect(200);
-    const after = (await amir.put(`/api/admin/bookings/${b.id}/handover/return/front`).set("Content-Type", "video/mp4").send(video).expect(200)).body;
+    expectStatus(await sendVideo((x) => amir.post(`/api/admin/bookings/${b.id}/handover/pickup/top/upload`).send(x), video, "video/mp4"), 400);
+    expectStatus(await sendVideo((x) => amir.post(`/api/admin/bookings/${b.id}/handover/pickup/front/upload`).send(x), video, "video/mp4"), 200);
+    const after = expectStatus(await sendVideo((x) => amir.post(`/api/admin/bookings/${b.id}/handover/return/front/upload`).send(x), video, "video/mp4"), 200).body;
     expect(after.map((v: { stage: string; side: string }) => `${v.stage}:${v.side}`).sort()).toEqual(["pickup:front", "return:front"]);
-    await (await as(BELMA)).put(`/api/admin/bookings/${b.id}/handover/return/back`).set("Content-Type", "video/mp4").send(video).expect(404);
+    const belma = await as(BELMA);
+    expectStatus(await sendVideo((x) => belma.post(`/api/admin/bookings/${b.id}/handover/return/back/upload`).send(x), video, "video/mp4"), 404);
 
     const listed = ((await amir.get("/api/admin/bookings")).body as { id: string; handover: unknown[] }[]).find((x) => x.id === b.id)!;
     expect(listed.handover).toHaveLength(2);
@@ -926,25 +949,25 @@ describe("the customer films the return", () => {
       .attach("id", await photo(), "id.jpg")
       .expect(201);
     const b = ((await amir.get("/api/admin/bookings")).body as { id: string; ref: string; contractToken: string }[]).find((x) => x.ref === created.body.ref)!;
-    const put = (side: string) => request(app).put(`/api/contracts/${b.contractToken}/handover/${side}`).set("Content-Type", "video/mp4").send(video);
+    const put = (side: string) => sendVideo((x) => request(app).post(`/api/contracts/${b.contractToken}/handover/${side}/upload`).send(x), video);
 
     // Not confirmed yet: no contract link.
-    await put("front").expect(404);
+    expectStatus(await put("front"), 404);
     await amir.patch(`/api/admin/bookings/${b.id}`).send({ status: "confirmed" }).expect(200);
     const contract = (await request(app).get(`/api/contracts/${b.contractToken}`)).body;
     expect(contract.renterRecording).toEqual({ open: true, from: "2026-10-16", until: "2026-10-21" });
 
     // The owner's own video of the same side stays separate.
-    await amir.put(`/api/admin/bookings/${b.id}/handover/return/front`).set("Content-Type", "video/mp4").send(video).expect(200);
-    for (const side of ["front", "right", "back"]) await put(side).expect(200);
+    expectStatus(await sendVideo((x) => amir.post(`/api/admin/bookings/${b.id}/handover/return/front/upload`).send(x), video, "video/mp4"), 200);
+    for (const side of ["front", "right", "back"]) expectStatus(await put(side), 200);
     expect(sent).not.toContain(`filmed:${b.ref}:${AMIR.email}`);
-    const all = (await put("left").expect(200)).body as { by: string }[];
+    const all = (expectStatus(await put("left"), 200)).body as { by: string }[];
     expect(all).toHaveLength(4);
     expect(all.every((v) => v.by === "renter")).toBe(true);
     expect(sent).toContain(`filmed:${b.ref}:${AMIR.email}`);
     // Replacing one doesn't email again.
     const count = sent.filter((e) => e === `filmed:${b.ref}:${AMIR.email}`).length;
-    await put("left").expect(200);
+    expectStatus(await put("left"), 200);
     expect(sent.filter((e) => e === `filmed:${b.ref}:${AMIR.email}`).length).toBe(count);
 
     const listed = ((await amir.get("/api/admin/bookings")).body as { id: string; handover: { by: string }[] }[]).find((x) => x.id === b.id)!;
@@ -956,11 +979,11 @@ describe("the customer films the return", () => {
 
     // Too early or too late: closed.
     await db.orm.update(bookings).set({ start: "2026-10-20", end: "2026-10-22" }).where(eq(bookings.id, b.id));
-    await put("front").expect(409);
+    expectStatus(await put("front"), 409);
     await db.orm.update(bookings).set({ start: "2026-10-05", end: "2026-10-10" }).where(eq(bookings.id, b.id));
-    await put("front").expect(409);
+    expectStatus(await put("front"), 409);
     await request(app).delete(`/api/contracts/${b.contractToken}/handover/front`).expect(409);
-    await request(app).put(`/api/contracts/${"0".repeat(64)}/handover/front`).set("Content-Type", "video/mp4").send(video).expect(404);
+    expectStatus(await sendVideo((x) => request(app).post(`/api/contracts/${"0".repeat(64)}/handover/front/upload`).send(x), video, "video/mp4"), 404);
   });
 });
 
@@ -988,5 +1011,33 @@ describe("cards and quick filters", () => {
     const airport = (await request(app).get("/api/search?airport=1")).body.items.map((v: { slug: string }) => v.slug);
     expect(airport).not.toContain(mine!.slug);
     expect(airport).toContain("toyota-proace-verso");
+  });
+});
+
+describe("large videos in parts", () => {
+  it("joins the parts in order, checks their sizes and refuses forged or incomplete uploads", async () => {
+    const amir = await as(AMIR);
+    const [mine] = (await amir.get("/api/admin/vans")).body as { id: string }[];
+    // A bit over two parts, with different bytes in each, to see they are joined in order.
+    const big = Buffer.concat([Buffer.alloc(8 * 1024 * 1024, 1), Buffer.alloc(8 * 1024 * 1024, 2), Buffer.alloc(300_000, 3)]);
+    const start = await amir.post(`/api/admin/vans/${mine!.id}/spin-video/upload`).send({ contentType: "video/mp4", size: big.length }).expect(201);
+    const { ticket, partSize, parts } = start.body as { ticket: string; partSize: number; parts: number };
+    expect(parts).toBe(3);
+    await amir.post(`/api/admin/vans/${mine!.id}/spin-video/upload`).send({ contentType: "video/mp4", size: 600 * 1024 * 1024 }).expect(413);
+
+    const send = (n: number, body: Buffer) => request(app).put(`/api/uploads/${ticket}/parts/${n}`).set("Content-Type", "application/octet-stream").send(body);
+    await send(1, big.subarray(0, 1000)).expect(400); // not a full part
+    await send(4, big.subarray(0, 10)).expect(400); // no such part
+    const [tBody, tSig] = ticket.split(".");
+    const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(tBody!, "base64url").toString()), size: 1 })).toString("base64url");
+    await request(app).put(`/api/uploads/${forged}.${tSig}/parts/1`).send(big.subarray(0, 1)).expect(404);
+
+    // Parts may arrive in any order.
+    const etags: string[] = [];
+    for (const n of [3, 1, 2]) etags[n - 1] = (await send(n, big.subarray((n - 1) * partSize, n * partSize)).expect(200)).body.etag;
+    await request(app).post(`/api/uploads/${ticket}/complete`).send({ etags: etags.slice(0, 2) }).expect(400);
+    const van = (await request(app).post(`/api/uploads/${ticket}/complete`).send({ etags }).expect(200)).body;
+    const stored = storage.files.get(van.spinVideo.url.replace("/api/dev-photos/", ""))!;
+    expect(stored.equals(big)).toBe(true);
   });
 });

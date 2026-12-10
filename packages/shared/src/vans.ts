@@ -385,5 +385,11 @@ export interface HandoverVideo extends VideoUrl {
 /** Videos (360° walk-around, handover) are streamed to storage; this is the most one may be. */
 export const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 export const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"] as const;
+/**
+ * Videos go up in parts of this size (the last may be smaller): each part stays
+ * under what the website forwards to the API in one request, and the storage
+ * joins them (an S3 multipart upload, which needs parts of at least 5 MB).
+ */
+export const VIDEO_PART_BYTES = 8 * 1024 * 1024;
 /** Handover videos are deleted this many days after the return, unless a dispute needs them longer. */
 export const KEEP_HANDOVER_DAYS = 365;

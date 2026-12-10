@@ -9,6 +9,7 @@ import { ApiError, adminUploadVideo, uploadVideo } from "@/lib/api";
  * The parent gets the API's answer.
  */
 export function VideoUpload<T>({
+  /** The route that starts the upload (…/upload). */
   path,
   label,
   current,

@@ -200,7 +200,7 @@ function HandoverRecord({ data, token }: { data: ContractData; token?: string })
                     <div key={side} className="handover-side">
                       <span className="dim">{HANDOVER_LABELS[side]}{v ? " ✓" : ""}</span>
                       <VideoUpload<HandoverVideo[]>
-                        path={path}
+                        path={`${path}/upload`}
                         publicPath
                         label="Snimi"
                         capture

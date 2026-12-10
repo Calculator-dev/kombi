@@ -205,7 +205,7 @@ function VanEditor({
             Polako obiđite vozilo s telefonom (i unutrašnjost, ako želite). Prikazuje se uz 360° pogled. MP4 ili MOV, do 500 MB.
           </p>
           <VideoUpload<OwnerVan>
-            path={`/vans/${van.id}/spin-video`}
+            path={`/vans/${van.id}/spin-video/upload`}
             label="Dodaj video"
             current={van.spinVideo}
             onDone={onSaved}

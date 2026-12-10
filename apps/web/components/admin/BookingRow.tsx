@@ -188,7 +188,7 @@ function Handover({ b }: { b: AdminBooking }) {
                     <div key={side} className="handover-side">
                       <span className="dim">{HANDOVER_LABELS[side]}{v ? " ✓" : ""}</span>
                       <VideoUpload<HandoverVideo[]>
-                        path={path}
+                        path={`${path}/upload`}
                         label="Snimi"
                         capture
                         current={v}

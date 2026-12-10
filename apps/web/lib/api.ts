@@ -48,38 +48,69 @@ export async function adminBlob(path: string): Promise<Blob> {
   return res.blob();
 }
 
-/**
- * Sends a video as the raw request body to the admin API, reporting progress
- * (0–1). Phones' .mov files sometimes come without a type, so it is guessed.
- */
-export async function adminUploadVideo<T>(path: string, file: File, onProgress: (p: number) => void): Promise<T> {
-  const { supabase } = await import("./supabase");
-  const { data } = await supabase().auth.getSession();
-  if (!data.session) throw new ApiError(401, "unauthorized", "Prijavite se ponovo.");
-  return uploadVideo<T>(`/admin${path}`, file, onProgress, data.session.access_token);
-}
+/** Phones' .mov files sometimes come without a type: guess it from the name. */
+const videoType = (file: File) =>
+  file.type || ({ mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm" } as Record<string, string>)[file.name.split(".").pop()?.toLowerCase() ?? ""] || "video/mp4";
 
-/** The same without a login, e.g. from the customer's contract link (the token is in the path). */
-export function uploadVideo<T>(path: string, file: File, onProgress: (p: number) => void, token?: string): Promise<T> {
-  const ext = file.name.split(".").pop()?.toLowerCase();
-  const type = file.type || ({ mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm" } as Record<string, string>)[ext ?? ""] || "video/mp4";
-  return new Promise<T>((resolve, reject) => {
+/** One part, with progress in bytes. */
+function putPart(url: string, body: Blob, onBytes: (n: number) => void): Promise<string> {
+  return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("PUT", `/api${path}`);
-    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-    xhr.setRequestHeader("Content-Type", type);
-    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("Content-Type", "application/octet-stream");
+    xhr.upload.onprogress = (e) => onBytes(e.loaded);
     xhr.onload = () => {
-      let body: { error?: string; message?: string } = {};
+      let data: { etag?: string; message?: string; error?: string } = {};
       try {
-        body = JSON.parse(xhr.responseText);
+        data = JSON.parse(xhr.responseText);
       } catch {}
-      if (xhr.status >= 200 && xhr.status < 300) resolve(body as T);
-      else reject(new ApiError(xhr.status, body.error ?? "error", body.message ?? "Video nije poslan. Pokušajte ponovo."));
+      if (xhr.status >= 200 && xhr.status < 300 && data.etag) resolve(data.etag);
+      else reject(new ApiError(xhr.status, data.error ?? "error", data.message ?? "Dio videa nije poslan."));
     };
     xhr.onerror = () => reject(new ApiError(0, "network", "Veza je prekinuta. Pokušajte ponovo."));
-    xhr.send(file);
+    xhr.send(body);
   });
+}
+
+/**
+ * Sends a video in parts (see VIDEO_PART_BYTES): `start` asks the API for an
+ * upload, each part goes up on its own (tried again up to three times), then
+ * the API joins them. Progress is 0–1; the answer is the API's for the video.
+ */
+async function sendVideoInParts<T>(
+  start: (input: { contentType: string; size: number }) => Promise<{ ticket: string; partSize: number; parts: number }>,
+  file: File,
+  onProgress: (p: number) => void,
+): Promise<T> {
+  const { ticket, partSize, parts } = await start({ contentType: videoType(file), size: file.size });
+  const etags: string[] = [];
+  let done = 0;
+  for (let n = 1; n <= parts; n++) {
+    const blob = file.slice((n - 1) * partSize, n * partSize);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        etags.push(await putPart(`/api/uploads/${ticket}/parts/${n}`, blob, (b) => onProgress((done + b) / file.size)));
+        break;
+      } catch (e) {
+        // A wrong part won't get better by sending it again.
+        if (attempt >= 3 || (e instanceof ApiError && e.status >= 400 && e.status < 500)) throw e;
+        await new Promise((r) => setTimeout(r, attempt * 2000));
+      }
+    }
+    done += blob.size;
+    onProgress(done / file.size);
+  }
+  return api<T>(`/uploads/${ticket}/complete`, { method: "POST", json: { etags } });
+}
+
+/** A video for the admin panel: `path` is the route that starts its upload (…/upload). */
+export function adminUploadVideo<T>(path: string, file: File, onProgress: (p: number) => void): Promise<T> {
+  return sendVideoInParts<T>((input) => adminApi(path, { method: "POST", json: input }), file, onProgress);
+}
+
+/** The same without a login, e.g. from the customer's contract link (its token is in the path). */
+export function uploadVideo<T>(path: string, file: File, onProgress: (p: number) => void): Promise<T> {
+  return sendVideoInParts<T>((input) => api(path, { method: "POST", json: input }), file, onProgress);
 }
 
 /** Calls the admin API as the logged-in Supabase user. */

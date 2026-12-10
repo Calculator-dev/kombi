@@ -25,7 +25,7 @@ import { deleteDocumentsOf, documentsKey, documentsOf, readDocument } from "../s
 import { ensureSlug, removeLogo, setLogo } from "../services/company";
 import { addService, removeService, servicesOf, updateService } from "../services/services";
 import type { PhotoStorage } from "../services/storage";
-import { handoverOf, removeHandoverVideo, removeSpinVideo, setHandoverVideo, setSpinVideo } from "../services/videos";
+import { handoverOf, removeHandoverVideo, removeSpinVideo, startVideoUpload, ticketSecret } from "../services/videos";
 import { canBeReviewed, listReviews, markReviewRequested, setReviewHidden } from "../services/reviews";
 import { contractFor } from "../services/contract";
 import { analyticsFor } from "../services/stats";
@@ -53,6 +53,7 @@ import {
 
 const isoDate = z.string().refine(isIsoDate, "Neispravan datum");
 const uuid = z.uuid();
+const videoInput = z.object({ contentType: z.string().max(100), size: z.number().int() });
 const spinSlot = z.coerce.number().int().min(0).max(SPIN_SLOTS - 1);
 
 const toMe = (u: UserRow, storage: PhotoStorage) => ({ id: u.id, email: u.email, name: u.name, phone: u.phone, address: u.address ?? "", companyId: u.companyId ?? "", representative: u.representative ?? "", vatRegistered: u.vatRegistered, documents: u.documentRules, slug: u.slug, logo: logoUrl(storage, u.logo), role: u.role, status: u.status, plan: u.plan });
@@ -175,10 +176,10 @@ export function adminRoutes({ db, auth, notifier, storage, config, now }: Deps):
     res.json(toOwnerVan(storage, await removeSpinPhoto(db.orm, storage, van, spinSlot.parse(req.params.slot))));
   });
 
-  /** A walk-around video, shown with the 360° view. The body is the video itself. */
-  r.put("/vans/:id/spin-video", async (req, res) => {
+  /** Starts the upload of a walk-around video, shown with the 360° view (parts go to /api/uploads). */
+  r.post("/vans/:id/spin-video/upload", async (req, res) => {
     const van = await vanForUser(db.orm, currentUser(res), uuid.parse(req.params.id));
-    res.json(toOwnerVan(storage, await setSpinVideo(db.orm, storage, van, req)));
+    res.status(201).json(await startVideoUpload(storage, ticketSecret(config), { kind: "spin", vanId: van.id }, videoInput.parse(req.body)));
   });
 
   r.delete("/vans/:id/spin-video", async (req, res) => {
@@ -243,16 +244,17 @@ export function adminRoutes({ db, auth, notifier, storage, config, now }: Deps):
 
   /**
    * Digital handover record: the owner films each side of the vehicle at pickup
-   * and at return. The body is the video itself; the customer sees them with the contract.
+   * and at return; the customer sees them with the contract. This starts the
+   * upload of one side (parts go to /api/uploads).
    */
-  r.put("/bookings/:id/handover/:stage/:side", async (req, res) => {
+  r.post("/bookings/:id/handover/:stage/:side/upload", async (req, res) => {
     const booking = await getBooking(db.orm, currentUser(res), uuid.parse(req.params.id));
     if (!booking) throw new HttpError(404, "not_found", "Rezervacija ne postoji.");
     if (booking.status !== "confirmed") throw new HttpError(409, "not_confirmed", "Zapisnik se pravi za potvrđenu rezervaciju.");
     const stage = z.enum(HANDOVER_STAGES).parse(req.params.stage);
     const side = z.enum(HANDOVER_SIDES).parse(req.params.side);
-    await setHandoverVideo(db.orm, storage, booking.id, stage, side, req);
-    res.json((await handoverOf(db.orm, storage, [booking.id])).get(booking.id) ?? []);
+    const target = { kind: "handover" as const, bookingId: booking.id, stage, side, by: "owner" as const };
+    res.status(201).json(await startVideoUpload(storage, ticketSecret(config), target, videoInput.parse(req.body)));
   });
 
   r.delete("/bookings/:id/handover/:stage/:side", async (req, res) => {
