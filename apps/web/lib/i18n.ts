@@ -79,6 +79,9 @@ const bs = {
   spinVideo: {
     title: ["Video", "obilaska"],
     note: "Vozilo snimljeno sa svih strana, kakvo ćete ga preuzeti.",
+    title360: ["360°", "video"],
+    note360: "Pogledajte vozilo iznutra i izvana: povucite prstom ili mišem da se okrenete, raširite prste za zum.",
+    player: { hint: "Povucite da gledate okolo", play: "Pusti", pause: "Pauza", mute: "Bez zvuka", unmute: "Uključi zvuk", fullscreen: "Cijeli ekran", gyro: "Pomjeraj telefonom", gyroOff: "Prstom", flat: "360° prikaz nije moguć u ovom pregledniku, pa se video prikazuje ravno." },
   },
   company: {
     vehicles: (n: number) => `${n} ${plural(n, "vozilo", "vozila", "vozila")}`,
@@ -549,6 +552,9 @@ const en: Dict = {
   spinVideo: {
     title: ["Walk-around", "video"],
     note: "The vehicle filmed from every side, as you'll pick it up.",
+    title360: ["360°", "video"],
+    note360: "Look around the vehicle, inside and out: drag with your finger or mouse to turn, pinch to zoom.",
+    player: { hint: "Drag to look around", play: "Play", pause: "Pause", mute: "Mute", unmute: "Sound on", fullscreen: "Full screen", gyro: "Move your phone", gyroOff: "Use finger", flat: "This browser can't show the 360° view, so the video plays flat." },
   },
   company: {
     vehicles: (n: number) => `${n} ${n === 1 ? "vehicle" : "vehicles"}`,

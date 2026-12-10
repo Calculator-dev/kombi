@@ -24,7 +24,7 @@ const EXT: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mo
 
 /** What a finished upload becomes. */
 export type VideoTarget =
-  | { kind: "spin"; vanId: string }
+  | { kind: "spin"; vanId: string; spherical?: boolean }
   | { kind: "handover"; bookingId: string; stage: HandoverStage; side: HandoverSide; by: HandoverBy };
 
 /** A started upload, signed so the browser can send its parts without logging in again. */
@@ -116,7 +116,7 @@ export async function completeVideoUpload(
     await storage.remove([t.key]).catch(() => {});
     throw new HttpError(400, "upload_failed", "Video nije stigao cijeli. Pokušajte ponovo.");
   }
-  const video: StoredVideo = { key: t.key, contentType: t.contentType, size };
+  const video: StoredVideo = { key: t.key, contentType: t.contentType, size, ...(t.target.kind === "spin" && t.target.spherical ? { spherical: true } : {}) };
   const g = t.target;
   if (g.kind === "spin") {
     const [old] = await db.select({ v: vans.spinVideo }).from(vans).where(eq(vans.id, g.vanId));
@@ -137,7 +137,22 @@ export async function completeVideoUpload(
   return g;
 }
 
-export const videoUrl = (storage: PhotoStorage, v: StoredVideo): VideoUrl => ({ url: storage.url(v.key), contentType: v.contentType });
+export const videoUrl = (storage: PhotoStorage, v: StoredVideo): VideoUrl => ({
+  url: storage.url(v.key),
+  contentType: v.contentType,
+  ...(v.spherical ? { spherical: true } : {}),
+});
+
+/** Marks the van's walk-around video as a 360° video, or not. */
+export async function setSpinVideoSpherical(db: Executor, van: VanRow, spherical: boolean): Promise<VanRow> {
+  if (!van.spinVideo) throw new HttpError(404, "not_found", "Vozilo nema video.");
+  const [row] = await db
+    .update(vans)
+    .set({ spinVideo: { ...van.spinVideo, spherical }, updatedAt: sql`now()` })
+    .where(eq(vans.id, van.id))
+    .returning();
+  return row!;
+}
 
 export async function removeSpinVideo(db: Executor, storage: PhotoStorage, van: VanRow): Promise<VanRow> {
   const [row] = await db.update(vans).set({ spinVideo: null, updatedAt: sql`now()` }).where(eq(vans.id, van.id)).returning();

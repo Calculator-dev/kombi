@@ -389,7 +389,7 @@ export function toPublicVan(storage: PhotoStorage, v: VanRow): PublicVan {
     ...details(v),
     photos: v.photos.map((p) => photoUrls(storage, p)),
     spin: publicSpin(storage, v),
-    spinVideo: v.spinVideo ? { url: storage.url(v.spinVideo.key), contentType: v.spinVideo.contentType } : null,
+    spinVideo: v.spinVideo ? { url: storage.url(v.spinVideo.key), contentType: v.spinVideo.contentType, ...(v.spinVideo.spherical ? { spherical: true } : {}) } : null,
     pricing: pricingOf(v),
     terms: termsOf(v),
   };

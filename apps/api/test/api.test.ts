@@ -1041,3 +1041,17 @@ describe("large videos in parts", () => {
     expect(stored.equals(big)).toBe(true);
   });
 });
+
+describe("360° videos", () => {
+  it("marks a walk-around video as 360° at upload, and lets the owner change it", async () => {
+    const amir = await as(AMIR);
+    const [mine] = (await amir.get("/api/admin/vans")).body as { id: string; slug: string }[];
+    const video = Buffer.alloc(20_000, 4);
+    const van = expectStatus(await sendVideo((x) => amir.post(`/api/admin/vans/${mine!.id}/spin-video/upload`).send({ ...x, spherical: true }), video), 200).body;
+    expect(van.spinVideo.spherical).toBe(true);
+    expect((await request(app).get(`/api/vans/${mine!.slug}`)).body.spinVideo.spherical).toBe(true);
+    await amir.patch(`/api/admin/vans/${mine!.id}/spin-video`).send({ spherical: false }).expect(200);
+    expect((await request(app).get(`/api/vans/${mine!.slug}`)).body.spinVideo.spherical).toBeFalsy();
+    await (await as(BELMA)).patch(`/api/admin/vans/${mine!.id}/spin-video`).send({ spherical: true }).expect(404);
+  });
+});

@@ -104,8 +104,35 @@ async function sendVideoInParts<T>(
 }
 
 /** A video for the admin panel: `path` is the route that starts its upload (…/upload). */
-export function adminUploadVideo<T>(path: string, file: File, onProgress: (p: number) => void): Promise<T> {
-  return sendVideoInParts<T>((input) => adminApi(path, { method: "POST", json: input }), file, onProgress);
+export function adminUploadVideo<T>(path: string, file: File, onProgress: (p: number) => void, extra: object = {}): Promise<T> {
+  return sendVideoInParts<T>((input) => adminApi(path, { method: "POST", json: { ...input, ...extra } }), file, onProgress);
+}
+
+/**
+ * Whether a video looks like it came from a 360° camera: such videos are
+ * twice as wide as they are tall. False when the browser can't read it.
+ */
+export function looksSpherical(file: File): Promise<boolean> {
+  return new Promise((resolve) => {
+    const v = document.createElement("video");
+    const url = URL.createObjectURL(file);
+    const done = (yes: boolean) => {
+      URL.revokeObjectURL(url);
+      resolve(yes);
+    };
+    const timer = setTimeout(() => done(false), 5000);
+    v.preload = "metadata";
+    v.muted = true;
+    v.onloadedmetadata = () => {
+      clearTimeout(timer);
+      done(v.videoHeight > 0 && Math.abs(v.videoWidth / v.videoHeight - 2) < 0.05);
+    };
+    v.onerror = () => {
+      clearTimeout(timer);
+      done(false);
+    };
+    v.src = url;
+  });
 }
 
 /** The same without a login, e.g. from the customer's contract link (its token is in the path). */

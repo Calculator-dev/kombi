@@ -330,6 +330,8 @@ export interface SearchResult {
 export interface VideoUrl {
   url: string;
   contentType: string;
+  /** A 360° video (equirectangular, from a 360° camera): shown in a player you can look around in. */
+  spherical?: boolean;
 }
 
 /** A service or repair, as the owner notes it for a vehicle. */

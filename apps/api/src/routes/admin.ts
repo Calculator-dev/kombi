@@ -25,7 +25,7 @@ import { deleteDocumentsOf, documentsKey, documentsOf, readDocument } from "../s
 import { ensureSlug, removeLogo, setLogo } from "../services/company";
 import { addService, removeService, servicesOf, updateService } from "../services/services";
 import type { PhotoStorage } from "../services/storage";
-import { handoverOf, removeHandoverVideo, removeSpinVideo, startVideoUpload, ticketSecret } from "../services/videos";
+import { handoverOf, removeHandoverVideo, removeSpinVideo, setSpinVideoSpherical, startVideoUpload, ticketSecret } from "../services/videos";
 import { canBeReviewed, listReviews, markReviewRequested, setReviewHidden } from "../services/reviews";
 import { contractFor } from "../services/contract";
 import { analyticsFor } from "../services/stats";
@@ -179,7 +179,15 @@ export function adminRoutes({ db, auth, notifier, storage, config, now }: Deps):
   /** Starts the upload of a walk-around video, shown with the 360° view (parts go to /api/uploads). */
   r.post("/vans/:id/spin-video/upload", async (req, res) => {
     const van = await vanForUser(db.orm, currentUser(res), uuid.parse(req.params.id));
-    res.status(201).json(await startVideoUpload(storage, ticketSecret(config), { kind: "spin", vanId: van.id }, videoInput.parse(req.body)));
+    const input = videoInput.extend({ spherical: z.boolean().default(false) }).parse(req.body);
+    res.status(201).json(await startVideoUpload(storage, ticketSecret(config), { kind: "spin", vanId: van.id, spherical: input.spherical }, input));
+  });
+
+  /** Whether the walk-around video is a 360° video (the owner can correct what was guessed at upload). */
+  r.patch("/vans/:id/spin-video", async (req, res) => {
+    const van = await vanForUser(db.orm, currentUser(res), uuid.parse(req.params.id));
+    const { spherical } = z.object({ spherical: z.boolean() }).parse(req.body);
+    res.json(toOwnerVan(storage, await setSpinVideoSpherical(db.orm, van, spherical)));
   });
 
   r.delete("/vans/:id/spin-video", async (req, res) => {

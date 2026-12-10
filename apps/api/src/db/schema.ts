@@ -60,6 +60,8 @@ export interface StoredVideo {
   key: string;
   contentType: string;
   size: number;
+  /** Filmed with a 360° camera: shown in a player you can look around in. */
+  spherical?: boolean;
 }
 
 /** A photo of the 360° view; slot 0 is 12 o'clock (the front), going clockwise. */
