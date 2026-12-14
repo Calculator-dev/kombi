@@ -23,7 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...both("/", "daily", 1),
     ...both("/kombiji", "daily", 0.9),
-    ...CATEGORIES.flatMap((c) => both(`/kombiji?type=${c}`, "daily", 0.8)),
+    // Only types with vehicles: an empty list page would look like a soft 404.
+    ...CATEGORIES.filter((c) => vans.some((v) => v.category === c)).flatMap((c) => both(`/kombiji?type=${c}`, "daily", 0.8)),
     ...both("/privatnost", "yearly", 0.2),
     ...both("/kolacici", "yearly", 0.2),
     ...vans.flatMap((v) => both(`/kombi/${v.slug}`, "weekly", 0.9)),
