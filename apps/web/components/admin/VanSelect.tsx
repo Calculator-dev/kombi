@@ -7,7 +7,7 @@ export function VanSelect({
   value,
   onChange,
   allLabel,
-  label = "Kombi",
+  label = "Vozilo",
 }: {
   vans: OwnerVan[];
   value: string;

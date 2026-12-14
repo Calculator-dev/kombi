@@ -53,6 +53,10 @@ export function HeaderNav({ locale }: { locale: Locale }) {
               {d.category.carLong}
               <small>{d.category.carNote}</small>
             </Link>
+            <Link href={lp("/kombiji?type=moto")} onClick={close}>
+              {d.category.motoLong}
+              <small>{d.category.motoNote}</small>
+            </Link>
           </div>
         </div>
         <Link href={lp("/#paketi")} className="nav-owner" onClick={() => setOpen(false)}>{t.owners}</Link>

@@ -102,7 +102,7 @@ export function ContractSheet({ data, renter, token }: { data: ContractData; ren
           <>
             <Link className="btn-ghost" href="/">kombi.ba</Link>
             <p>
-              Ovo je ugovor za vašu rezervaciju {data.ref}. Prazna polja popunjavamo zajedno pri preuzimanju kombija,
+              Ovo je ugovor za vašu rezervaciju {data.ref}. Prazna polja popunjavamo zajedno pri preuzimanju vozila,
               kada ugovor i potpisujemo. Ako nešto nije tačno, javite se vlasniku prije preuzimanja.
             </p>
           </>
@@ -181,6 +181,13 @@ function HandoverRecord({ data, token }: { data: ContractData; token?: string })
     <section className="contract-handover" aria-labelledby="handover-h">
       <h2 id="handover-h" className="display h-md">Zapisnik o stanju vozila</h2>
       <p className="caption">Video snimci svake strane vozila pri predaji i povratku. Ne štampaju se s ugovorom.</p>
+      {data.returnVideo && (
+        <p className="return-video-ask">
+          {token
+            ? "Tražili ste video zapisnik pri povratku: najmodavac snima svaku stranu vozila kad ga vratite. Videi se pojavljuju ovdje, a mi vam javimo emailom."
+            : "Najmoprimac je tražio video zapisnik pri povratku: najmodavac snima svaku stranu vozila."}
+        </p>
+      )}
 
       {token && rec && (
         <div className="renter-film">

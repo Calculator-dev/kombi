@@ -118,7 +118,7 @@ export const vans = pgTable(
     index("vans_owner_idx").on(t.ownerId),
     index("vans_search_idx").on(t.status, t.seats),
     check("vans_status_check", sql`${t.status} in ('draft', 'published')`),
-    check("vans_category_check", sql`${t.category} in ('passenger', 'cargo', 'car')`),
+    check("vans_category_check", sql`${t.category} in ('passenger', 'cargo', 'car', 'moto')`),
   ],
 ).enableRLS();
 
@@ -152,6 +152,8 @@ export const bookings = pgTable(
     pickupAddress: text("pickup_address"),
     pickupTime: text("pickup_time"),
     returnTime: text("return_time"),
+    /** The customer asked the owner to film every side of the vehicle at return. */
+    returnVideo: boolean("return_video").notNull().default(false),
     /** The price breakdown as calculated when the request was made. */
     quote: jsonb("quote").$type<Quote>().notNull(),
     total: integer("total").notNull(),

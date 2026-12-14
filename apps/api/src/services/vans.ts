@@ -150,7 +150,7 @@ export async function vanForUser(db: Executor, user: UserRow, id: string): Promi
     .select()
     .from(vans)
     .where(and(eq(vans.id, id), user.role === "admin" ? undefined : eq(vans.ownerId, user.id)));
-  if (!row) throw new HttpError(404, "not_found", "Kombi ne postoji.");
+  if (!row) throw new HttpError(404, "not_found", "Vozilo ne postoji.");
   return row;
 }
 
@@ -220,7 +220,7 @@ async function checkPlanLimit(db: Executor, ownerId: string | null, exceptVanId:
   live[kind] += 1;
   if (!planAllows(owner.plan, live)) {
     const each = "each" in (PLAN_INFO[owner.plan].limit ?? {});
-    const other = each ? (kind === "car" ? "drugi auto" : "drugi kombi") : "neko drugo vozilo";
+    const other = each ? { car: "drugi auto", moto: "drugi motor", van: "drugi kombi" }[kind] : "neko drugo vozilo";
     throw new HttpError(
       403,
       "plan_limit",
@@ -236,7 +236,7 @@ export async function publishedCount(db: Executor, ownerId: string, exceptVanId?
     .from(vans)
     .where(and(eq(vans.ownerId, ownerId), eq(vans.status, "published"), exceptVanId ? sql`${vans.id} <> ${exceptVanId}` : undefined))
     .groupBy(vans.category);
-  const counts = { van: 0, car: 0 };
+  const counts = { van: 0, car: 0, moto: 0 };
   for (const r of rows) counts[kindOf(r.category)] += r.n;
   return counts;
 }
@@ -279,7 +279,7 @@ export async function deleteVan(db: Database, storage: PhotoStorage, van: VanRow
         409,
         "has_bookings",
         `Kombi ima ${n} ${n === 1 ? "potvrđenu rezervaciju ili upit" : "potvrđenih rezervacija ili upita"} na čekanju, pa se ne može obrisati. ` +
-          "Upite na čekanju odbijte, a ako ima potvrđenih rezervacija, sakrijte kombi umjesto brisanja.",
+          "Upite na čekanju odbijte, a ako ima potvrđenih rezervacija, sakrijte vozilo umjesto brisanja.",
       );
     }
     await tx.delete(bookings).where(eq(bookings.vanId, van.id));

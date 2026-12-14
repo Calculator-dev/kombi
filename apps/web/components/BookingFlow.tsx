@@ -46,6 +46,7 @@ interface Form {
   idNumber: string;
   licenseNumber: string;
   notes: string;
+  returnVideo: boolean;
   acceptTerms: boolean;
   website: string;
 }
@@ -74,6 +75,7 @@ export function BookingFlow({ van, start, end }: Props) {
     idNumber: "",
     licenseNumber: "",
     notes: "",
+    returnVideo: false,
     acceptTerms: false,
     website: "",
   });
@@ -123,6 +125,7 @@ export function BookingFlow({ van, start, end }: Props) {
       idNumber: form.idNumber || undefined,
       licenseNumber: form.licenseNumber || undefined,
       notes: form.notes || undefined,
+      returnVideo: form.returnVideo,
       acceptTerms: form.acceptTerms,
       website: form.website || undefined,
     };
@@ -354,6 +357,13 @@ export function BookingFlow({ van, start, end }: Props) {
                   </div>
                 </div>
               )}
+              <label className="check return-video">
+                <input type="checkbox" checked={form.returnVideo} onChange={(e) => set("returnVideo", e.target.checked)} />
+                <span>
+                  <strong>{t.returnVideo}</strong>
+                  <small>{t.returnVideoNote}</small>
+                </span>
+              </label>
               {field("notes", t.notes, <textarea rows={2} value={form.notes} onChange={(e) => set("notes", e.target.value)} />)}
               <div className="hp" aria-hidden="true">
                 <label>

@@ -279,6 +279,11 @@ button:disabled { cursor: not-allowed; }
 .field-error { color: var(--error); font-size: 14px; font-weight: 500; }
 .check { display: flex; gap: 12px; align-items: center; font-size: 16px; min-height: 44px; }
 .check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.check.return-video { align-items: flex-start; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
+.check.return-video input { margin-top: 2px; }
+.check.return-video span { display: grid; gap: 4px; }
+.check.return-video small { font-size: 14px; color: var(--muted); line-height: 1.45; }
+.return-video-ask { margin: 6px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft, #fdf0dc); font-size: 14px; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: var(--rule); padding-top: 24px; }
 .btn-dark[aria-busy="true"] { cursor: progress; }
@@ -962,6 +967,7 @@ button:disabled { cursor: not-allowed; }
 .van-year { position: absolute; left: 10px; top: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: #14213d; font-size: 13px; font-weight: 700; }
 .van-kind { margin: 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent-hover); }
 .van-specs { list-style: none; margin: 6px 0 2px; padding: 0; display: grid; grid-template-columns: minmax(0, 0.75fr) minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.15fr); gap: 6px; }
+.van-specs[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .van-specs li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border-radius: var(--radius-sm); background: var(--tile); text-align: center; min-width: 0; }
 .van-specs svg { color: var(--muted); }
 .van-specs b { font-size: 13px; letter-spacing: -0.01em; line-height: 1.2; color: var(--ink); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

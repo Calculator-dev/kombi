@@ -19,6 +19,7 @@ import {
   reviewSchema,
   todayIn,
   vanSearchSchema,
+  type HandoverVideo,
   type VanCard,
 } from "@kombi/shared";
 import { and, eq } from "drizzle-orm";
@@ -46,7 +47,7 @@ export function publicRoutes({ db, config, notifier, storage, now }: Deps): Rout
 
   async function publicVan(s: string) {
     const van = await getPublicVan(db.orm, { slug: slug.parse(s) });
-    if (!van) throw new HttpError(404, "not_found", "Kombi ne postoji.");
+    if (!van) throw new HttpError(404, "not_found", "Vozilo ne postoji.");
     return van;
   }
 
@@ -150,7 +151,7 @@ export function publicRoutes({ db, config, notifier, storage, now }: Deps): Rout
       })
       .parse(req.body);
     const van = await getPublicVan(db.orm, { id: input.vanId });
-    if (!van) throw new HttpError(404, "not_found", "Kombi ne postoji.");
+    if (!van) throw new HttpError(404, "not_found", "Vozilo ne postoji.");
     res.json(quote(input, pricingOf(van)));
   });
 
@@ -190,8 +191,7 @@ export function publicRoutes({ db, config, notifier, storage, now }: Deps): Rout
     if (!b) throw new HttpError(404, "not_found", "Ugovor ne postoji.");
     return b;
   };
-  const renterVideos = async (bookingId: string) =>
-    ((await handoverOf(db.orm, storage, [bookingId])).get(bookingId) ?? []).filter((v) => v.by === "renter");
+  const videosOf = async (bookingId: string) => (await handoverOf(db.orm, storage, [bookingId])).get(bookingId) ?? [];
 
   /** Starts the upload of the customer's video of one side (parts go to /api/uploads). */
   r.post("/contracts/:token/handover/:side/upload", contractLimiter, async (req, res) => {
@@ -225,45 +225,45 @@ export function publicRoutes({ db, config, notifier, storage, now }: Deps): Rout
   r.post("/uploads/:ticket/complete", uploadLimiter, async (req, res) => {
     const { etags } = z.object({ etags: z.array(z.string().max(200)).min(1).max(1000) }).parse(req.body);
     const ticket = ticketParam.parse(req.params.ticket);
-    // For the customer's videos: whether this completes all four, to tell the owner once.
-    let peek: { target?: { kind: string; bookingId?: string; by?: string } } = {};
+    // Whether this upload completes all four sides (the customer's at return, or the owner's at
+    // return), to send the email once.
+    let peek: { target?: { kind: string; bookingId?: string; stage?: string; by?: string } } = {};
     try {
       peek = JSON.parse(Buffer.from(ticket.split(".")[0]!, "base64url").toString());
     } catch {
       // A bad ticket is refused just below.
     }
-    const before = peek.target?.kind === "handover" && peek.target.by === "renter" ? (await renterVideos(peek.target.bookingId!)).length : 0;
+    const returnSides = (list: HandoverVideo[], by: string) => list.filter((v) => v.by === by && v.stage === "return").length;
+    const pt = peek.target;
+    const before = pt?.kind === "handover" && pt.stage === "return" ? returnSides(await videosOf(pt.bookingId!), pt.by!) : 0;
     const target = await completeVideoUpload(db.orm, storage, ticketSecret(config), ticket, etags);
     if (target.kind === "spin") {
       const [van] = await db.orm.select().from(schema.vans).where(eq(schema.vans.id, target.vanId));
       res.json(toOwnerVan(storage, van!));
       return;
     }
-    const all = (await handoverOf(db.orm, storage, [target.bookingId])).get(target.bookingId) ?? [];
-    if (target.by === "owner") {
-      res.json(all);
-      return;
-    }
-    const after = all.filter((v) => v.by === "renter");
-    if (before < HANDOVER_SIDES.length && after.length === HANDOVER_SIDES.length) {
+    const all = await videosOf(target.bookingId);
+    const completed = target.stage === "return" && before < HANDOVER_SIDES.length && returnSides(all, target.by) === HANDOVER_SIDES.length;
+    if (completed) {
       const [row] = await db.orm
         .select({ b: schema.bookings, vanName: schema.vans.name, ownerId: schema.vans.ownerId })
         .from(schema.bookings)
         .innerJoin(schema.vans, eq(schema.vans.id, schema.bookings.vanId))
         .where(eq(schema.bookings.id, target.bookingId));
-      if (row) {
+      if (row && target.by === "renter") {
         const owner = row.ownerId ? await getUser(db.orm, row.ownerId) : null;
         void notifier.renterFilmedReturn({ ...row.b, vanName: row.vanName }, owner?.email ?? null);
       }
+      if (row && target.by === "owner" && row.b.returnVideo) void notifier.ownerFilmedReturn({ ...row.b, vanName: row.vanName });
     }
-    res.json(after);
+    res.json(target.by === "owner" ? all : all.filter((v) => v.by === "renter"));
   });
 
   r.delete("/contracts/:token/handover/:side", contractLimiter, async (req, res) => {
     const { b } = await confirmedByToken(req.params.token);
     if (!renterRecording(b, today()).open) throw new HttpError(409, "not_now", "Rok za snimanje vozila je prošao.");
     await removeHandoverVideo(db.orm, storage, b.id, "return", z.enum(HANDOVER_SIDES).parse(req.params.side), "renter");
-    res.json(await renterVideos(b.id));
+    res.json((await videosOf(b.id)).filter((v) => v.by === "renter"));
   });
 
   const reviewToken = (t: unknown) => {

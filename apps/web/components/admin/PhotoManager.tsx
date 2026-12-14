@@ -33,7 +33,7 @@ export function PhotoManager({ van, onSaved }: { van: OwnerVan; onSaved: (v: Own
     }
     setProgress(null);
     if (failed.length) setError(failed.join(" "));
-    if (files.length > list.length) setError((e) => `${e ?? ""} Najviše ${MAX_PHOTOS} fotografija po kombiju.`.trim());
+    if (files.length > list.length) setError((e) => `${e ?? ""} Najviše ${MAX_PHOTOS} fotografija po vozilu.`.trim());
     if (input.current) input.current.value = "";
   }
 

@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CATEGORIES,
-  FEATURES,
+  featuresFor,
   FUELS,
   GEARBOXES,
   SORTS,
@@ -116,7 +116,9 @@ export function KombijiSearch({ initial }: { initial: SearchResult }) {
       ? t.freeCount(result.free, q.taken && result.total > result.free ? result.total - result.free : 0)
       : q.type === "car"
         ? t.carCount(result.total)
-        : t.count(result.total);
+        : q.type === "moto"
+          ? t.motoCount(result.total)
+          : t.count(result.total);
 
   return (
     <div className="wrap search-layout">
@@ -180,7 +182,7 @@ export function KombijiSearch({ initial }: { initial: SearchResult }) {
 
         <fieldset className="filter-group">
           <legend>{t.equipment}</legend>
-          {FEATURES.map(([id, label]) => (
+          {featuresFor(q.type).map(([id, label]) => (
             <label key={id} className="check">
               <input
                 type="checkbox"
@@ -226,7 +228,7 @@ export function KombijiSearch({ initial }: { initial: SearchResult }) {
                 ? `${shortDate(dates.start, locale)} – ${shortDate(dates.end, locale)}`
                 : q.q
                   ? locale === "en" ? `“${q.q}”` : `„${q.q}"`
-                  : q.type === "cargo" ? d.category.cargoLong : q.type === "passenger" ? d.category.passengerLong : q.type === "car" ? d.category.carLong : t.allVans}
+                  : q.type === "cargo" ? d.category.cargoLong : q.type === "passenger" ? d.category.passengerLong : q.type === "car" ? d.category.carLong : q.type === "moto" ? d.category.motoLong : t.allVans}
             </h1>
             <p className="caption" aria-live="polite">{error ? t.loadFailed : summary}</p>
           </div>

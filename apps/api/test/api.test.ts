@@ -73,6 +73,7 @@ beforeAll(async () => {
     bookingConfirmed: async (b) => void sent.push(`confirmed:${b.ref}`),
     reviewRequest: async (b) => void sent.push(`review:${b.ref}`),
     renterFilmedReturn: async (b, owner) => void sent.push(`filmed:${b.ref}:${owner ?? "platform"}`),
+    ownerFilmedReturn: async (b) => void sent.push(`ownerFilmed:${b.ref}:${b.email}`),
   };
   app = createApp({ db, config, notifier, storage, now: () => NOW, authKeys: createLocalJWKSet({ keys: [jwk] }) });
   firstVanId = (await request(app).get("/api/vans").expect(200)).body[0].id;
@@ -551,6 +552,24 @@ describe("packages, analytics and price by agreement", () => {
     for (const id of [golf, octavia]) await amir.delete(`/api/admin/vans/${id}`).expect(204);
   });
 
+  it("takes motorbikes as a third kind: one free next to the van and the car, found under type=moto", async () => {
+    const amir = await as(AMIR);
+    const addMoto = async (name: string) => {
+      const id = (await amir.post("/api/admin/vans").send(van({ name, category: "moto", seats: 1, license: "A", features: ["helmet", "topCase"] })).expect(201))
+        .body.id as string;
+      await amir.post(`/api/admin/vans/${id}/photos`).attach("photo", await photo(), "v.jpg").expect(201);
+      return id;
+    };
+    const bmw = await addMoto("BMW R 1250 GS");
+    await amir.patch(`/api/admin/vans/${bmw}/status`).send({ status: "published" }).expect(200);
+    const vespa = await addMoto("Vespa Primavera");
+    expect((await amir.patch(`/api/admin/vans/${vespa}/status`).send({ status: "published" }).expect(403)).body.error).toBe("plan_limit");
+    const motos = (await request(app).get("/api/search?type=moto")).body.items;
+    expect(motos.map((v: { slug: string; category: string }) => `${v.slug}:${v.category}`)).toEqual(["bmw-r-1250-gs:moto"]);
+    expect((await request(app).get("/api/vans/bmw-r-1250-gs")).body).toMatchObject({ seats: 1, features: ["helmet", "topCase"] });
+    for (const id of [bmw, vespa]) await amir.delete(`/api/admin/vans/${id}`).expect(204);
+  });
+
   it("publishes more vans on a bigger package, which only an admin can set", async () => {
     const amir = await as(AMIR);
     await amir.patch(`/api/admin/users/${AMIR.id}`).send({ plan: "gold" }).expect(403);
@@ -984,6 +1003,52 @@ describe("the customer films the return", () => {
     expectStatus(await put("front"), 409);
     await request(app).delete(`/api/contracts/${b.contractToken}/handover/front`).expect(409);
     expectStatus(await sendVideo((x) => request(app).post(`/api/contracts/${"0".repeat(64)}/handover/front/upload`).send(x), video, "video/mp4"), 404);
+  });
+
+  it("lets the customer ask the owner to film the return, and emails them when all four sides are up", async () => {
+    const amir = await as(AMIR);
+    const [mine] = (await amir.get("/api/admin/vans")).body as { id: string }[];
+    const created = await request(app)
+      .post("/api/bookings")
+      .field("data", JSON.stringify(booking({ vanId: mine!.id, start: "2027-06-10", end: "2027-06-12", extras: [], returnVideo: true })))
+      .attach("id", await photo(), "id.jpg")
+      .expect(201);
+    const find = async () =>
+      ((await amir.get("/api/admin/bookings")).body as { id: string; ref: string; email: string; contractToken: string; returnVideo: boolean }[]).find(
+        (x) => x.ref === created.body.ref,
+      )!;
+    const b = await find();
+    expect(b.returnVideo).toBe(true);
+    await amir.patch(`/api/admin/bookings/${b.id}`).send({ status: "confirmed" }).expect(200);
+    expect((await request(app).get(`/api/contracts/${b.contractToken}`)).body.returnVideo).toBe(true);
+
+    const film = (stage: string, side: string) => sendVideo((x) => amir.post(`/api/admin/bookings/${b.id}/handover/${stage}/${side}/upload`).send(x), video);
+    const email = `ownerFilmed:${b.ref}:${b.email}`;
+    // Pickup videos don't count.
+    for (const side of ["front", "right", "back", "left"]) expectStatus(await film("pickup", side), 200);
+    for (const side of ["front", "right", "back"]) expectStatus(await film("return", side), 200);
+    expect(sent).not.toContain(email);
+    expectStatus(await film("return", "left"), 200);
+    expect(sent.filter((e) => e === email)).toHaveLength(1);
+    expectStatus(await film("return", "left"), 200);
+    expect(sent.filter((e) => e === email)).toHaveLength(1);
+  });
+
+  it("does not email the customer about the owner's return videos unless they asked", async () => {
+    const amir = await as(AMIR);
+    const [mine] = (await amir.get("/api/admin/vans")).body as { id: string }[];
+    const created = await request(app)
+      .post("/api/bookings")
+      .field("data", JSON.stringify(booking({ vanId: mine!.id, start: "2027-06-20", end: "2027-06-22", extras: [] })))
+      .attach("id", await photo(), "id.jpg")
+      .expect(201);
+    const b = ((await amir.get("/api/admin/bookings")).body as { id: string; ref: string; returnVideo: boolean }[]).find((x) => x.ref === created.body.ref)!;
+    expect(b.returnVideo).toBe(false);
+    await amir.patch(`/api/admin/bookings/${b.id}`).send({ status: "confirmed" }).expect(200);
+    for (const side of ["front", "right", "back", "left"]) {
+      expectStatus(await sendVideo((x) => amir.post(`/api/admin/bookings/${b.id}/handover/return/${side}/upload`).send(x), video), 200);
+    }
+    expect(sent.some((e) => e.startsWith(`ownerFilmed:${b.ref}:`))).toBe(false);
   });
 });
 

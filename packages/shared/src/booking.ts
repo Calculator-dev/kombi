@@ -36,6 +36,8 @@ export function bookingRequestSchema(settings: Settings) {
       idNumber: z.string().trim().max(20).optional(),
       licenseNumber: z.string().trim().max(20).optional(),
       notes: z.string().trim().max(1000).optional(),
+      /** The customer asks the owner to film every side of the vehicle when they return it. */
+      returnVideo: z.boolean().default(false),
       acceptTerms: z.literal(true, { error: "Potrebno je prihvatiti uslove najma" }),
       /** Honeypot: real people never fill this hidden field. */
       website: z.string().max(200).optional(),

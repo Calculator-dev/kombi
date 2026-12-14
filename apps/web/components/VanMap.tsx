@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import type { Category } from "@kombi/shared";
 import { useLocale } from "@/lib/useLocale";
 
 /**
  * Where the van is, on Google Maps. The map is only loaded after a click,
  * because Google's embed sets its own cookies.
  */
-export function VanMap({ city, car }: { city: string; car?: boolean }) {
+export function VanMap({ city, category }: { city: string; category?: Category }) {
   const { locale, t } = useLocale();
   const [shown, setShown] = useState(false);
   const place = `${city}, ${locale === "en" ? "Bosnia and Herzegovina" : "Bosna i Hercegovina"}`;
@@ -15,7 +16,7 @@ export function VanMap({ city, car }: { city: string; car?: boolean }) {
   const embed = `https://www.google.com/maps?q=${encodeURIComponent(place)}&hl=${locale}&z=12&output=embed`;
   return (
     <div className="van-map">
-      <p>{car ? t.car.mapText(city) : t.map.text(city)}</p>
+      <p>{category === "car" ? t.car.mapText(city) : category === "moto" ? t.moto.mapText(city) : t.map.text(city)}</p>
       {shown ? (
         <iframe className="van-map-frame" src={embed} title={t.map.frame(city)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
       ) : (

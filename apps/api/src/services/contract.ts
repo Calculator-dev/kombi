@@ -39,7 +39,7 @@ export async function contractByToken(db: Executor, storage: PhotoStorage, token
 
 async function fill(db: Executor, storage: PhotoStorage, b: Omit<Booking, "vanName" | "holdExpired">, today: string): Promise<ContractData> {
   const [van] = await db.select().from(vans).where(eq(vans.id, b.vanId));
-  if (!van) throw new HttpError(404, "not_found", "Kombi ne postoji.");
+  if (!van) throw new HttpError(404, "not_found", "Vozilo ne postoji.");
   const owner = van.ownerId ? await getUser(db, van.ownerId) : null;
   const terms = termsOf(van);
   return {
@@ -56,6 +56,7 @@ async function fill(db: Executor, storage: PhotoStorage, b: Omit<Booking, "vanNa
     },
     handover: (await handoverOf(db, storage, [b.id])).get(b.id) ?? [],
     renterRecording: renterRecording(b, today),
+    returnVideo: b.returnVideo,
     renter: {
       name: b.name,
       jmb: b.jmb ?? "",

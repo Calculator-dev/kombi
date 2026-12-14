@@ -56,6 +56,7 @@ export async function createBooking(db: Database, req: BookingRequest, van: VanR
         pickupAddress: findPickup(pricing, req.pickup)?.detailsLabel ? (req.pickupAddress ?? null) : null,
         pickupTime: req.pickupTime ?? null,
         returnTime: req.returnTime ?? null,
+        returnVideo: req.returnVideo,
         quote: q,
         total: q.total,
         holdUntil: sql`now() + make_interval(hours => ${pricing.pendingHoldHours}::int)`,

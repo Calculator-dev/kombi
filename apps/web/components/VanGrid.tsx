@@ -7,7 +7,7 @@ import { VanCarousel } from "./VanCarousel";
 const SHOWN = 12;
 
 /**
- * The vehicles on the homepage: a sliding row of vans and one of cars, each
+ * The vehicles on the homepage: a sliding row each of vans, cars and motorbikes, each
  * with a link to all of them on /kombiji. A landing page for one type shows
  * just that row.
  */
@@ -18,6 +18,7 @@ export function VanGrid({ vans, locale = "bs", category }: { vans: VanCard[]; lo
   const rows = [
     { id: "row-vans", title: t.vansTitle, vans: vans.filter((v) => kindOf(v.category) === "van"), href: "/kombiji?type=passenger", label: t.allVansLink },
     { id: "row-cars", title: t.carsTitle, vans: vans.filter((v) => kindOf(v.category) === "car"), href: "/kombiji?type=car", label: t.allCarsLink },
+    { id: "row-motos", title: t.motosTitle, vans: vans.filter((v) => kindOf(v.category) === "moto"), href: "/kombiji?type=moto", label: t.allMotosLink },
   ].filter((r) => r.vans.length > 0);
   // Vans link to all vans (passenger and cargo), not only passenger ones.
   rows.forEach((r) => r.id === "row-vans" && (r.href = "/kombiji"));
