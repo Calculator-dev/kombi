@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import type { Category, VanCard } from "@kombi/shared";
 import { dict, type Locale } from "@/lib/i18n";
+import type { LandingQA } from "@/lib/site";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { JsonLd } from "./JsonLd";
@@ -17,6 +18,7 @@ export function FinderPage({
   locale = "bs",
   category,
   guide,
+  faq,
 }: {
   title: ReactNode;
   intro: string | readonly string[];
@@ -27,6 +29,8 @@ export function FinderPage({
   category?: Category;
   /** A landing page's own content, shown after the vehicles. */
   guide?: ReactNode;
+  /** The questions the guide answers, for structured data. */
+  faq?: LandingQA[];
 }) {
   const t = dict(locale).home;
   const priced = vans.filter((v) => !v.priceOnRequest);
@@ -56,7 +60,7 @@ export function FinderPage({
         <PageBody locale={locale} />
       </main>
       <Footer locale={locale} />
-      <JsonLd path={path} fromPrice={from} locale={locale} />
+      <JsonLd path={path} fromPrice={from} faq={faq} locale={locale} />
     </>
   );
 }

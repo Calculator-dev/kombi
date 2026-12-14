@@ -6,6 +6,7 @@ import { CookieConsent } from "@/components/CookieConsent";
 import { SPLASH_SCRIPT, Splash } from "@/components/Splash";
 import { THEME_SCRIPT } from "@/components/ThemeToggle";
 import { CONSENT_DEFAULT_SCRIPT } from "@/lib/consent";
+import { SHARE_IMAGE } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 // Fonts are self-hosted (no request to Google): faster, and nothing to declare under GDPR.
 import "@fontsource-variable/archivo/wdth.css";
@@ -14,12 +15,13 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: "Najam auta i kombija u BiH — slobodna vozila i cijene na jednom mjestu | kombi.ba",
+    default: "Najam auta i kombija u BiH — slobodna vozila i cijene | kombi.ba",
     template: "%s | kombi.ba",
   },
   description:
-    "Najam auta i kombija, bez vozača. Odaberite datume i odmah vidite slobodna auta i kombije, a uz objavljenu cijenu i tačan iznos za vaše dane. Plaćanje pri preuzimanju.",
-  openGraph: { type: "website", locale: "bs_BA", siteName: SITE.name },
+    "Najam auta i kombija bez vozača. Odaberite datume i odmah vidite slobodna vozila, a uz objavljenu cijenu i tačan iznos za vaše dane. Plaćanje pri preuzimanju.",
+  openGraph: { type: "website", locale: "bs_BA", siteName: SITE.name, images: [SHARE_IMAGE.bs] },
+  twitter: { card: "summary_large_image" },
   formatDetection: { telephone: false },
 };
 

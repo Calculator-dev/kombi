@@ -8,7 +8,7 @@ COPY apps/web/package.json apps/web/
 RUN npm ci --workspace @kombi/web --include-workspace-root
 COPY packages/shared packages/shared
 COPY apps/web apps/web
-ARG NEXT_PUBLIC_SITE_URL=https://kombi.ba
+ARG NEXT_PUBLIC_SITE_URL=https://www.kombi.ba
 # Next.js bakes the /api/* rewrite target into the build, so the API address is needed here too.
 ARG API_URL=http://localhost:4000
 # NEXT_PUBLIC_* values are compiled into the browser code, so they're needed at build time.

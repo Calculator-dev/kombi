@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BRAND_IDS, brandName, type BrandId } from "@kombi/shared";
 import { dict, localePath, type Locale } from "@/lib/i18n";
+import { pageMeta } from "@/lib/seo";
 import { getCompany } from "@/lib/vans";
 import { BrandCounts } from "../BrandCounts";
 import { Footer } from "../Footer";
@@ -15,8 +16,11 @@ export async function companyMetadata(slug: string, locale: Locale): Promise<Met
   return {
     title: t.metaTitle(c.name),
     description: t.metaDescription(c.name, c.vans.length, c.location ?? ""),
-    alternates: { canonical: localePath(locale, `/firma/${slug}`), languages: { bs: `/firma/${slug}`, en: `/en/firma/${slug}` } },
-    openGraph: { images: c.logo ? [{ url: c.logo, width: 400, height: 400 }] : undefined },
+    ...pageMeta(locale, `/firma/${slug}`, {
+      openGraph: c.logo ? { images: [{ url: c.logo, width: 400, height: 400, alt: c.name }] } : undefined,
+    }),
+    // A square logo: the small card, not the wide one.
+    twitter: c.logo ? { card: "summary" } : undefined,
   };
 }
 
@@ -46,7 +50,8 @@ export async function CompanyView({ slug, brand, locale }: { slug: string; brand
             {make && <a className="link" href={base}>{t.all}</a>}
           </section>
         )}
-        <section className="wrap company-vans" aria-label={make ? brandName(make) : t.all}>
+        <section className="wrap company-vans" aria-labelledby="company-vans-h">
+          <h2 id="company-vans-h" className="sr-only">{make ? brandName(make) : t.all}</h2>
           {vans.length ? (
             <ul className="van-grid">
               {vans.map((v, i) => <VanCardView key={v.id} van={v} list={`Firma: ${c.name}`} index={i} />)}

@@ -10,10 +10,12 @@ export function BrandLogo({ brand, size = 24, title }: { brand: string | null | 
   const name = brandName(brand);
   const path = BRAND_PATHS[brand];
   const label = title ?? name;
+  // An empty title: the make's name is written next to the logo, so the logo is only decoration.
+  const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
   if (path) {
     return (
-      <svg className="brand-logo" width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={label}>
-        <title>{label}</title>
+      <svg className="brand-logo" width={size} height={size} viewBox="0 0 24 24" {...a11y}>
+        {label && <title>{label}</title>}
         <path d={path} fill="currentColor" />
       </svg>
     );
@@ -25,7 +27,7 @@ export function BrandLogo({ brand, size = 24, title }: { brand: string | null | 
     .slice(0, 2)
     .toUpperCase();
   return (
-    <span className="brand-logo brand-initials" style={{ width: size, height: size, fontSize: size * 0.38 }} role="img" aria-label={label} title={label}>
+    <span className="brand-logo brand-initials" style={{ width: size, height: size, fontSize: size * 0.38 }} {...a11y} title={label || undefined}>
       {initials || "?"}
     </span>
   );

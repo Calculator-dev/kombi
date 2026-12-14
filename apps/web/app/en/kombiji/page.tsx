@@ -1,8 +1,12 @@
 import { SearchPage, searchMetadata, type SearchParams } from "@/components/pages/SearchPage";
 
-export const metadata = searchMetadata("en");
+type Props = { searchParams: SearchParams };
 
-export default function Page({ searchParams }: { searchParams: SearchParams }) {
+export function generateMetadata({ searchParams }: Props) {
+  return searchMetadata("en", searchParams);
+}
+
+export default function Page({ searchParams }: Props) {
   return (
     <div lang="en">
       <SearchPage searchParams={searchParams} locale="en" />

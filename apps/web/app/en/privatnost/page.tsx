@@ -3,12 +3,13 @@ import Link from "next/link";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { KEEP_DOCUMENTS_DAYS } from "@kombi/shared";
+import { pageMeta } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
   description: "What personal data kombi.ba collects when you send a request or book, why, who receives it and what your rights are.",
-  alternates: { canonical: "/en/privatnost", languages: { bs: "/privatnost", en: "/en/privatnost" } },
+  ...pageMeta("en", "/privatnost"),
 };
 
 const DATA: [string, string, string][] = [

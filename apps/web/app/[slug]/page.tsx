@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FinderPage } from "@/components/FinderPage";
 import { LandingGuide } from "@/components/LandingGuide";
+import { pageMeta } from "@/lib/seo";
 import { LANDINGS } from "@/lib/site";
 import { getVans } from "@/lib/vans";
 
@@ -15,13 +16,13 @@ export function generateStaticParams() {
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const page = LANDINGS[(await params).slug];
+  const { slug } = await params;
+  const page = LANDINGS[slug];
   if (!page) return {};
   return {
     title: page.title,
     description: page.description,
-    alternates: { canonical: `/${(await params).slug}` },
-    openGraph: { title: page.title, description: page.description },
+    ...pageMeta("bs", `/${slug}`, { bilingual: false, openGraph: { title: page.title, description: page.description } }),
   };
 }
 
@@ -34,6 +35,7 @@ export default async function LandingPage({ params }: Props) {
     <FinderPage
       vans={vans}
       guide={<LandingGuide page={page} vans={vans} />}
+      faq={page.faq}
       path={`/${slug}`}
       category={page.category}
       intro={page.intro}

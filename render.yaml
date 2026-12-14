@@ -64,8 +64,9 @@ services:
       # Free services cannot receive private-network traffic, so the site uses the API's public URL.
       - key: API_URL
         value: https://kombi-api-km4z.onrender.com
+      # The public address: canonical links, hreflang, the sitemap and structured data use it.
       - key: NEXT_PUBLIC_SITE_URL
-        value: https://kombi-web.onrender.com
+        value: https://www.kombi.ba
       # Supabase Auth in the admin panel. Both values are public (the publishable key, not the secret one).
       - key: NEXT_PUBLIC_SUPABASE_URL
         sync: false
