@@ -53,7 +53,7 @@ export function Overview({ vans, bookings: allBookings, blocks: allBlocks, onSta
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 16 }}>
         <h1 className="display h-lg">Pregled</h1>
         <div style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
-          {vans.length > 1 && <VanSelect vans={vans} value={vanId} onChange={setVanId} allLabel="Svi kombiji" />}
+          {vans.length > 1 && <VanSelect vans={vans} value={vanId} onChange={setVanId} allLabel="Sva vozila" />}
           <button type="button" className="small-btn" onClick={onRefresh}>Osvježi</button>
         </div>
       </div>

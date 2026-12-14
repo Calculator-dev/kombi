@@ -19,13 +19,15 @@ export const FUELS = ["Dizel", "Benzin", "Hibrid", "Električni"] as const;
 export const GEARBOXES = ["Manuelni", "Automatski"] as const;
 /**
  * Passenger vans carry people; cargo vans carry things (moving house,
- * furniture, building material); cars are ordinary passenger cars.
+ * furniture, building material); cars are ordinary passenger cars; motos are
+ * motorcycles and scooters.
  */
-export const CATEGORIES = ["passenger", "cargo", "car"] as const;
+export const CATEGORIES = ["passenger", "cargo", "car", "moto"] as const;
 export type Category = (typeof CATEGORIES)[number];
-/** Packages count vans and cars separately: the same number of each. */
-export type VehicleKind = "van" | "car";
-export const kindOf = (category: Category | undefined): VehicleKind => (category === "car" ? "car" : "van");
+/** Packages count vans, cars and motorcycles separately: the same number of each. */
+export const VEHICLE_KINDS = ["van", "car", "moto"] as const;
+export type VehicleKind = (typeof VEHICLE_KINDS)[number];
+export const kindOf = (category: Category | undefined): VehicleKind => (category === "car" ? "car" : category === "moto" ? "moto" : "van");
 
 export const MAX_PHOTOS = 12;
 
@@ -47,10 +49,16 @@ export const FEATURES = [
   ["parkingSensors", "Parking senzori"],
   ["rearCamera", "Kamera za vožnju unazad"],
   ["winterTyres", "Zimske gume"],
+  ["helmet", "Kaciga uz najam"],
+  ["topCase", "Kofer ili bočne torbe"],
 ] as const;
 export type FeatureId = (typeof FEATURES)[number][0];
 export const FEATURE_IDS = FEATURES.map(([id]) => id) as [FeatureId, ...FeatureId[]];
 export const featureLabel = (id: string) => FEATURES.find(([f]) => f === id)?.[1] ?? id;
+const MOTO_FEATURES: readonly string[] = ["helmet", "topCase", "navigation"];
+/** The equipment that makes sense for a kind of vehicle (a motorbike has no air conditioning). */
+export const featuresFor = (category: Category | undefined) =>
+  FEATURES.filter(([id]) => (category === "moto" ? MOTO_FEATURES.includes(id) : !["helmet", "topCase"].includes(id) || category === undefined));
 
 /** What an owner fills in about a van. */
 export const vanDetailsSchema = z.object({
@@ -63,7 +71,7 @@ export const vanDetailsSchema = z.object({
   /** Payload in kg (cargo vans); 0 = not given. */
   payloadKg: z.number().int().min(0).max(10000, "Najviše 10000 kg").default(0),
   year: z.number().int().min(1990, "Neispravno godište").max(2100, "Neispravno godište"),
-  seats: z.number().int().min(2, "Najmanje 2 sjedišta").max(30),
+  seats: z.number().int().min(1, "Najmanje 1 sjedište").max(30),
   fuel: z.enum(FUELS),
   gearbox: z.enum(GEARBOXES),
   engine: z.string().trim().max(40).default(""),

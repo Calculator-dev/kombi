@@ -1,6 +1,6 @@
 /**
- * Packages for van owners. Everyone starts on "free": one published van and one
- * published car. Paid packages count all vehicles together (vans and cars) and
+ * Packages for van owners. Everyone starts on "free": one published van, one
+ * published car and one published motorcycle. Paid packages count all vehicles together (vans and cars) and
  * open the analytics. A platform admin sets an owner's package (there is no
  * online payment).
  */
@@ -28,20 +28,24 @@ export const FREE_TRIAL_DAYS = 90;
 
 export const vansWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? "kombi" : "kombija");
 export const carsWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? "auto" : "auta");
-/** "1 kombi i 1 auto", "do 6 vozila", "neograničen broj vozila". */
+export const motosWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? "motor" : "motora");
+/** "2 kombija, 1 auto i 0 motora". */
+export const liveWords = (live: { van: number; car: number; moto: number }) =>
+  `${live.van} ${vansWord(live.van)}, ${live.car} ${carsWord(live.car)} i ${live.moto} ${motosWord(live.moto)}`;
+/** "1 kombi, 1 auto i 1 motor", "do 6 vozila", "neograničen broj vozila". */
 export const planVans = (plan: Plan) => {
   const l = PLAN_INFO[plan].limit;
   if (!l) return "neograničen broj vozila";
-  if ("each" in l) return `${l.each} ${vansWord(l.each)} i ${l.each} ${carsWord(l.each)}`;
+  if ("each" in l) return `${l.each} ${vansWord(l.each)}, ${l.each} ${carsWord(l.each)} i ${l.each} ${motosWord(l.each)}`;
   return `do ${l.total} vozila`;
 };
 
 /** Whether a package allows this many published vans and cars at once. */
-export function planAllows(plan: Plan, live: { van: number; car: number }): boolean {
+export function planAllows(plan: Plan, live: { van: number; car: number; moto: number }): boolean {
   const l = PLAN_INFO[plan].limit;
   if (!l) return true;
-  if ("each" in l) return live.van <= l.each && live.car <= l.each;
-  return live.van + live.car <= l.total;
+  if ("each" in l) return live.van <= l.each && live.car <= l.each && live.moto <= l.each;
+  return live.van + live.car + live.moto <= l.total;
 }
 
 /** Numbers for the owner's analytics page. */

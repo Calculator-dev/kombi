@@ -54,6 +54,8 @@ export interface AdminBooking {
   pickupAddress: string | null;
   pickupTime: string | null;
   returnTime: string | null;
+  /** The customer asked for a video of every side at return. */
+  returnVideo: boolean;
   quote: Quote;
   total: number;
   holdExpired: boolean;

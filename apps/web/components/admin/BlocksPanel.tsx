@@ -51,7 +51,7 @@ export function BlocksPanel({ vans, blocks, onChange }: { vans: OwnerVan[]; bloc
       <div>
         <h1 className="display h-lg">Blokirani dani</h1>
         <p className="lead" style={{ marginTop: 16 }}>
-          Dani kada kombi nije za najam: servis, lična upotreba ili rezervacija dogovorena telefonom.
+          Dani kada vozilo nije za najam: servis, lična upotreba ili rezervacija dogovorena telefonom.
         </p>
       </div>
       <form onSubmit={add} className="fields" style={{ alignItems: "end" }}>

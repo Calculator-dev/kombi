@@ -23,7 +23,7 @@ export function BookingList({
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 16 }}>
         <h1 className="display h-lg">Rezervacije</h1>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-        {vans.length > 1 && <VanSelect vans={vans} value={vanId} onChange={setVanId} allLabel="Svi kombiji" />}
+        {vans.length > 1 && <VanSelect vans={vans} value={vanId} onChange={setVanId} allLabel="Sva vozila" />}
         <label className="field" style={{ minWidth: 220 }}>
           Prikaži
           <select value={filter} onChange={(e) => setFilter(e.target.value as BookingStatus | "all")}>

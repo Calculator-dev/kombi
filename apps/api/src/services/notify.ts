@@ -10,6 +10,8 @@ export interface Notifier {
   reviewRequest(b: Booking): Promise<void>;
   /** The customer has filmed all four sides at return. */
   renterFilmedReturn(b: Pick<Booking, "ref" | "vanName" | "name" | "start" | "end">, ownerEmail: string | null): Promise<void>;
+  /** The owner has filmed all four sides at return, as the customer asked: tells the customer. */
+  ownerFilmedReturn(b: Pick<Booking, "ref" | "vanName" | "name" | "email" | "contractToken">): Promise<void>;
 }
 
 const CHANNEL: Record<string, string> = { viber: "Viber", whatsapp: "WhatsApp", email: "Email", phone: "Poziv" };
@@ -87,6 +89,7 @@ export function createNotifier(config: Config, fetchImpl: typeof fetch = fetch):
           `Kontakt: ${b.phone} (${CHANNEL[b.contactChannel] ?? b.contactChannel}), ${b.email}`,
           `Preuzimanje: ${b.quote.pickupLabel ?? b.pickup}${b.pickupAddress ? `, ${b.pickupAddress}` : ""}${b.pickupTime ? ` u ${b.pickupTime}` : ""}`,
           b.notes ? `Napomena: ${b.notes}` : "",
+          b.returnVideo ? "Kupac traži video zapisnik pri povratku: snimite vozilo sa sve četiri strane kad ga vrati (u rezervaciji, pod „Zapisnik o stanju vozila”)." : "",
           "",
           `Potvrdite ili odbijte: ${config.WEB_ORIGIN}/admin`,
         ]
@@ -109,7 +112,18 @@ export function createNotifier(config: Config, fetchImpl: typeof fetch = fetch):
           `Javit ćemo vam se da dogovorimo tačno mjesto i vrijeme preuzimanja.\n\n` +
           `Ugovor o najmu možete pročitati prije preuzimanja (link je samo vaš, ne prosljeđujte ga):\n` +
           `${config.WEB_ORIGIN}/ugovor/${b.contractToken}\n\n` +
-          `Kad vraćate vozilo, na istom linku snimite telefonom kratak video svake strane vozila. To je vaš dokaz o stanju u kojem ste ga vratili.\n\nkombi.ba`,
+          (b.returnVideo
+            ? `Tražili ste video zapisnik pri povratku: vlasnik će snimiti svaku stranu vozila kad ga vratite, a videe gledate na istom linku. Javit ćemo vam kad budu gore.\n\n`
+            : "") +
+          `Kad vraćate vozilo, na istom linku možete i sami snimiti telefonom kratak video svake strane vozila. To je vaš dokaz o stanju u kojem ste ga vratili.\n\nkombi.ba`,
+      );
+    },
+    async ownerFilmedReturn(b) {
+      await send(
+        b.email,
+        `kombi.ba — video zapisnik povratka za ${b.ref}`,
+        `Zdravo ${b.name.split(" ")[0]},\n\nvlasnik je snimio vozilo ${b.vanName} sa sve četiri strane pri povratku, kako ste tražili.\n` +
+          `Videe gledate uz ugovor, pod „Zapisnik o stanju vozila” (link je samo vaš):\n${config.WEB_ORIGIN}/ugovor/${b.contractToken}\n\nkombi.ba`,
       );
     },
     async renterFilmedReturn(b, ownerEmail) {

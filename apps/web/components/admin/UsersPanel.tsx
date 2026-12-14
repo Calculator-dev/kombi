@@ -18,7 +18,7 @@ export function UsersPanel({ vans, onVansChange }: { vans: OwnerVan[]; onVansCha
   }, []);
 
   async function setStatus(u: Me, status: UserStatus) {
-    if (status === "suspended" && !confirm(`Suspendovati ${u.name ?? u.email}? Njegovi kombiji nestaju sa stranice.`)) return;
+    if (status === "suspended" && !confirm(`Suspendovati ${u.name ?? u.email}? Njegova vozila nestaju sa stranice.`)) return;
     try {
       const updated = await adminApi<Me>(`/users/${u.id}`, { method: "PATCH", json: { status } });
       setUsers((list) => list.map((x) => (x.id === u.id ? updated : x)));
@@ -62,7 +62,7 @@ export function UsersPanel({ vans, onVansChange }: { vans: OwnerVan[]; onVansCha
               </div>
               <div className="meta dim">
                 {u.email}
-                {u.phone ? `, ${u.phone}` : ""} · kombija: {vans.filter((v) => v.ownerId === u.id).length}
+                {u.phone ? `, ${u.phone}` : ""} · vozila: {vans.filter((v) => v.ownerId === u.id).length}
               </div>
             </div>
             <div className="btns" style={{ alignItems: "flex-end", flexWrap: "wrap" }}>

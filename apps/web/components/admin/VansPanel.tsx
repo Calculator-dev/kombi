@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BRANDS, FEATURES, FUELS, GEARBOXES, PLAN_INFO, guessBrand, kindOf, planVans, vanDetailsSchema, type BrandId, type FeatureId, type VanDetails } from "@kombi/shared";
+import { BRANDS, FUELS, featuresFor, GEARBOXES, PLAN_INFO, guessBrand, kindOf, planVans, vanDetailsSchema, type BrandId, type FeatureId, type VanDetails } from "@kombi/shared";
 import { BrandLogo } from "../BrandLogo";
 import { ServicesPanel } from "./ServicesPanel";
 import { VideoUpload } from "./VideoUpload";
@@ -31,7 +31,7 @@ export function VansPanel({ me, vans, onChange }: Props) {
     return (
       <>
         <BackLink onClick={() => setEditing(null)} />
-        <h1 className="display h-lg">Novi kombi</h1>
+        <h1 className="display h-lg">Novo vozilo</h1>
         <DetailsForm
           onSaved={(v) => {
             replace(v);
@@ -61,24 +61,24 @@ export function VansPanel({ me, vans, onChange }: Props) {
     <>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 16 }}>
         <h1 className="display h-lg">Kombiji i auta</h1>
-        <button type="button" className="btn-dark" onClick={() => setEditing("new")}>+ Dodaj kombi ili auto</button>
+        <button type="button" className="btn-dark" onClick={() => setEditing("new")}>+ Dodaj vozilo</button>
       </div>
       {me.role !== "admin" && (
         <p className="caption">
           Paket {PLAN_INFO[me.plan].label}: na stranici može biti {planVans(me.plan)}
           {PLAN_INFO[me.plan].limit && (() => {
             const live = vans.filter((v) => v.status === "published" && v.ownerId === me.id);
-            const cars = live.filter((v) => kindOf(v.category) === "car").length;
+            const of = (kind: string) => live.filter((v) => kindOf(v.category) === kind).length;
             const limit = PLAN_INFO[me.plan].limit!;
             return "each" in limit
-              ? ` (objavljeno: kombija ${live.length - cars} od ${limit.each}, auta ${cars} od ${limit.each})`
+              ? ` (objavljeno: kombija ${of("van")} od ${limit.each}, auta ${of("car")} od ${limit.each}, motora ${of("moto")} od ${limit.each})`
               : ` (objavljeno: ${live.length} od ${limit.total})`;
           })()}.
           {me.plan !== "gold" && " Za više vozila pogledajte pakete u Profilu."}
         </p>
       )}
       {vans.length === 0 && (
-        <p className="empty">Još nemate vozilo. Dodajte kombi ili auto: osnovni podaci, fotografije, cijene, i objavite.</p>
+        <p className="empty">Još nemate vozilo. Dodajte kombi, auto ili motor: osnovni podaci, fotografije, cijene, i objavite.</p>
       )}
       <div className="van-admin-list">
         {vans.map((v) => (
@@ -106,7 +106,7 @@ export function VansPanel({ me, vans, onChange }: Props) {
 function BackLink({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" className="link" onClick={onClick} style={{ alignSelf: "flex-start" }}>
-      ← Svi kombiji
+      ← Sva vozila
     </button>
   );
 }
@@ -138,10 +138,10 @@ function VanEditor({
         ok: true,
         text:
           status === "draft"
-            ? "Kombi je sakriven sa stranice."
+            ? "Vozilo je sakriveno sa stranice."
             : me.status === "approved"
-              ? "Kombi je objavljen."
-              : "Kombi je spreman. Pojavit će se na stranici kad odobrimo vaš račun.",
+              ? "Vozilo je objavljeno."
+              : "Vozilo je spremno. Pojavit će se na stranici kad odobrimo vaš račun.",
       });
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : "Nije uspjelo." });
@@ -262,12 +262,12 @@ function VanEditor({
       <section className="danger-zone">
         <h2 className="display h-md" style={{ marginBottom: 8 }}>Brisanje</h2>
         <p className="lead">
-          Odbijeni i otkazani upiti brišu se zajedno s kombijem. Kombi s potvrđenim rezervacijama ili upitima na čekanju
+          Odbijeni i otkazani upiti brišu se zajedno s vozilom. Vozilo s potvrđenim rezervacijama ili upitima na čekanju
           ne može se obrisati; sakrijte ga umjesto toga.
         </p>
         {deleteError && <p className="alert" role="alert">{deleteError}</p>}
         <button type="button" className="small-btn" onClick={remove} disabled={deleting} aria-busy={deleting}>
-          {deleting ? "Brišem…" : "Obriši kombi"}
+          {deleting ? "Brišem…" : "Obriši vozilo"}
         </button>
       </section>
     </>
@@ -313,7 +313,7 @@ function DetailsForm({ van, onSaved }: { van?: OwnerVan; onSaved: (v: OwnerVan) 
     try {
       const saved = await adminApi<OwnerVan>(van ? `/vans/${van.id}` : "/vans", { method: van ? "PUT" : "POST", json: r.data });
       onSaved(saved);
-      setMsg({ ok: true, text: van ? "Sačuvano." : "Kombi je dodan. Sada dodajte fotografije i cijene." });
+      setMsg({ ok: true, text: van ? "Sačuvano." : "Vozilo je dodano. Sada dodajte fotografije i cijene." });
     } catch (err) {
       setMsg({ ok: false, text: err instanceof ApiError ? Object.values(err.fields)[0] ?? err.message : "Nije sačuvano." });
     } finally {
@@ -330,15 +330,32 @@ function DetailsForm({ van, onSaved }: { van?: OwnerVan; onSaved: (v: OwnerVan) 
   );
   const int = (v: string) => (v === "" ? 0 : Number(v.replace(/\D/g, "")));
   const cargo = d.category === "cargo";
+  const moto = d.category === "moto";
+  // A motorbike has a rider and a passenger, category A, and no suitcases or air conditioning.
+  const pickCategory = (category: VanDetails["category"]) =>
+    setD((x) => {
+      const toMoto = category === "moto" && x.category !== "moto";
+      const fromMoto = category !== "moto" && x.category === "moto";
+      const allowed = featuresFor(category).map(([id]) => id as FeatureId);
+      return {
+        ...x,
+        category,
+        seats: toMoto ? 2 : fromMoto ? 5 : x.seats,
+        license: toMoto ? "A" : fromMoto ? "B" : x.license,
+        luggage: toMoto ? 0 : x.luggage,
+        features: x.features.filter((f) => allowed.includes(f)),
+      };
+    });
 
   return (
     <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       <fieldset className="filter-group">
         <legend>Vrsta vozila</legend>
         <div className="seg">
-          <button type="button" aria-pressed={d.category === "passenger"} onClick={() => set("category", "passenger")}>Putnički kombi</button>
-          <button type="button" aria-pressed={cargo} onClick={() => set("category", "cargo")}>Teretni (prevoz stvari)</button>
-          <button type="button" aria-pressed={d.category === "car"} onClick={() => set("category", "car")}>Automobil</button>
+          <button type="button" aria-pressed={d.category === "passenger"} onClick={() => pickCategory("passenger")}>Putnički kombi</button>
+          <button type="button" aria-pressed={cargo} onClick={() => pickCategory("cargo")}>Teretni (prevoz stvari)</button>
+          <button type="button" aria-pressed={d.category === "car"} onClick={() => pickCategory("car")}>Automobil</button>
+          <button type="button" aria-pressed={d.category === "moto"} onClick={() => pickCategory("moto")}>Motor ili skuter</button>
         </div>
       </fieldset>
       <div className="fields">
@@ -384,21 +401,21 @@ function DetailsForm({ van, onSaved }: { van?: OwnerVan; onSaved: (v: OwnerVan) 
             {GEARBOXES.map((g) => <option key={g}>{g}</option>)}
           </select>,
         )}
-        {field("engine", "Motor (neobavezno)", <input value={d.engine} placeholder="npr. 2.0 D-4D" onChange={(e) => set("engine", e.target.value)} />)}
+        {field("engine", moto ? "Kubikaža / motor (neobavezno)" : "Motor (neobavezno)", <input value={d.engine} placeholder={moto ? "npr. 650 ccm" : "npr. 2.0 D-4D"} onChange={(e) => set("engine", e.target.value)} />)}
         {field("license", "Vozačka kategorija", <input value={d.license} onChange={(e) => set("license", e.target.value)} />)}
         {cargo ? (
           <>
             {field("cargoM3", "Tovarni prostor (m³)", <CargoInput value={d.cargoM3} onChange={(n) => set("cargoM3", n)} />)}
             {field("payloadKg", "Nosivost (kg)", <input inputMode="numeric" value={d.payloadKg || ""} placeholder="npr. 1200" onChange={(e) => set("payloadKg", int(e.target.value))} />)}
           </>
-        ) : (
+        ) : moto ? null : (
           field("luggage", "Velikih kofera (sa svim putnicima)", <input inputMode="numeric" value={d.luggage} onChange={(e) => set("luggage", int(e.target.value))} />)
         )}
         {field("powerHp", "Snaga motora (KS, neobavezno)", <input inputMode="numeric" value={d.powerHp || ""} placeholder="npr. 150" onChange={(e) => set("powerHp", int(e.target.value))} />)}
       </div>
       <fieldset className="feature-picks">
         <legend>Oprema (kupci filtriraju po ovome)</legend>
-        {FEATURES.map(([id, label]) => (
+        {featuresFor(d.category).map(([id, label]) => (
           <label key={id} className="check">
             <input
               type="checkbox"
@@ -413,12 +430,12 @@ function DetailsForm({ van, onSaved }: { van?: OwnerVan; onSaved: (v: OwnerVan) 
       </fieldset>
       {field(
         "description",
-        "Opis (oprema, prtljag, napomene)",
+        moto ? "Opis (oprema, kaciga, napomene)" : "Opis (oprema, prtljag, napomene)",
         <textarea rows={4} value={d.description} onChange={(e) => set("description", e.target.value)} />,
       )}
       {msg && <p className={msg.ok ? "ok-box" : "alert"} role="status">{msg.text}</p>}
       <button className="btn-dark" type="submit" disabled={busy} style={{ alignSelf: "flex-start" }}>
-        {busy ? "Spremam…" : van ? "Sačuvaj podatke" : "Dodaj kombi"}
+        {busy ? "Spremam…" : van ? "Sačuvaj podatke" : "Dodaj vozilo"}
       </button>
     </form>
   );

@@ -36,7 +36,7 @@ export function AnalyticsPanel({ me, vans }: { me: Me; vans: OwnerVan[] }) {
       <>
         <h1 className="display h-lg">Analitika</h1>
         <p className="note-box">
-          Analitika je dio paketa Bronze, Silver i Gold: koliko ljudi otvara stranicu vašeg kombija, koliko ih krene u rezervaciju i koliko pošalje upit.
+          Analitika je dio paketa Bronze, Silver i Gold: koliko ljudi otvara stranicu vašeg vozila, koliko ih krene u rezervaciju i koliko pošalje upit.
         </p>
         <PlanCards me={me} />
       </>
@@ -49,7 +49,7 @@ export function AnalyticsPanel({ me, vans }: { me: Me; vans: OwnerVan[] }) {
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 16 }}>
         <h1 className="display h-lg">Analitika</h1>
         <div style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
-          {vans.length > 1 && <VanSelect vans={vans} value={vanId} onChange={setVanId} allLabel="Svi kombiji" />}
+          {vans.length > 1 && <VanSelect vans={vans} value={vanId} onChange={setVanId} allLabel="Sva vozila" />}
           <div className="seg" role="group" aria-label="Period" style={{ minWidth: 240 }}>
             {PERIODS.map((p) => (
               <button key={p} type="button" aria-pressed={days === p} onClick={() => setDays(p)}>{p} dana</button>
@@ -62,7 +62,7 @@ export function AnalyticsPanel({ me, vans }: { me: Me; vans: OwnerVan[] }) {
       {report && t && (
         <>
           <dl className="stats">
-            <div><dt>Pregledi stranice kombija</dt><dd>{t.views.toLocaleString("bs-BA")}</dd></div>
+            <div><dt>Pregledi stranice vozila</dt><dd>{t.views.toLocaleString("bs-BA")}</dd></div>
             <div><dt>Otvorena forma za upit</dt><dd>{t.checkouts.toLocaleString("bs-BA")}</dd></div>
             <div><dt>Poslani upiti</dt><dd>{t.requests}</dd></div>
             <div><dt>Upita na 100 pregleda</dt><dd>{pct(t.requests, t.views)}</dd></div>
@@ -84,7 +84,7 @@ export function AnalyticsPanel({ me, vans }: { me: Me; vans: OwnerVan[] }) {
               <div className="table-scroll panel-dark">
                 <table className="data-table">
                   <thead>
-                    <tr><th>Kombi</th><th>Pregledi</th><th>Forma</th><th>Upiti</th><th>Potvrđeno</th><th>Vrijednost</th></tr>
+                    <tr><th>Vozilo</th><th>Pregledi</th><th>Forma</th><th>Upiti</th><th>Potvrđeno</th><th>Vrijednost</th></tr>
                   </thead>
                   <tbody>
                     {report.vans.map((v) => (

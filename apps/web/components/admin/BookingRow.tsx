@@ -172,6 +172,11 @@ function Handover({ b }: { b: AdminBooking }) {
         Zapisnik o stanju vozila (video): {videos.length}/{total}
         {renter.length > 0 ? `, kupac ${renter.length}/${HANDOVER_SIDES.length}` : ""} {open ? "▴" : "▾"}
       </button>
+      {b.returnVideo && (
+        <p className="return-video-ask">
+          Kupac traži video zapisnik pri povratku: snimite vozilo sa sve četiri strane kad ga vrati. Kupac dobija email čim snimite sve četiri.
+        </p>
+      )}
       {open && (
         <>
           <p className="caption" style={{ margin: "6px 0 12px" }}>
@@ -179,7 +184,10 @@ function Handover({ b }: { b: AdminBooking }) {
           </p>
           {HANDOVER_STAGES.map((stage) => (
             <div key={stage} className="handover-stage">
-              <h4>{HANDOVER_LABELS[stage]}</h4>
+              <h4>
+                {HANDOVER_LABELS[stage]}
+                {stage === "return" && b.returnVideo ? " · kupac traži video" : ""}
+              </h4>
               <div className="handover-grid">
                 {HANDOVER_SIDES.map((side) => {
                   const v = videos.find((x) => x.stage === stage && x.side === side);

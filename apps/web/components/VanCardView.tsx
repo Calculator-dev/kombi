@@ -30,9 +30,13 @@ export function VanCardView({
   // Four things people compare first, each with an icon.
   const specs: [React.ReactNode, string, string][] = [
     [<SeatIcon key="s" />, String(c.seats), t.card.seatsShort],
-    cargo && c.cargoM3
-      ? [<CargoIcon key="c" />, t.cargo.m3(c.cargoM3), c.payloadKg ? t.cargo.kg(c.payloadKg) : ""]
-      : [<BagIcon key="b" />, String(c.luggage || "—"), t.card.luggageShort],
+    ...(c.category === "moto"
+      ? [] // A motorbike has no boot to compare.
+      : [
+          cargo && c.cargoM3
+            ? ([<CargoIcon key="c" />, t.cargo.m3(c.cargoM3), c.payloadKg ? t.cargo.kg(c.payloadKg) : ""] as [React.ReactNode, string, string])
+            : ([<BagIcon key="b" />, String(c.luggage || "—"), t.card.luggageShort] as [React.ReactNode, string, string]),
+        ]),
     [<GearIcon key="g" />, t.card.gearShort[c.gearbox] ?? c.gearbox, c.powerHp ? t.card.hp(c.powerHp) : ""],
     [<FuelIcon key="f" />, t.fuels[c.fuel] ?? c.fuel, ""],
   ];
@@ -70,8 +74,8 @@ export function VanCardView({
               <span className="stars" aria-hidden="true">★</span> {c.rating.average.toFixed(1)} <span>({c.rating.count})</span>
             </p>
           )}
-          {(cargo || c.category === "car") && <p className="van-kind">{cargo ? t.category.cargo : t.category.car}</p>}
-          <ul className="van-specs">
+          {c.category !== "passenger" && <p className="van-kind">{t.category[c.category]}</p>}
+          <ul className="van-specs" data-count={specs.length}>
             {specs.map(([icon, value, note], i) => (
               <li key={i}>
                 {icon}

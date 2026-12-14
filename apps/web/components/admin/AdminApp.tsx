@@ -21,7 +21,7 @@ import type { AdminBooking, Block, Me, OwnerVan } from "./types";
 const TABS = [
   ["pregled", "Pregled"],
   ["rezervacije", "Rezervacije"],
-  ["kombiji", "Kombiji"],
+  ["kombiji", "Vozila"],
   ["blokade", "Blokirani dani"],
   ["analitika", "Analitika"],
   ["vlasnici", "Vlasnici"],
@@ -137,7 +137,7 @@ export function AdminApp() {
       <main id="sadrzaj" className="wrap admin">
         {me.status === "pending" && (
           <p className="note-box" role="status">
-            Vaš račun čeka odobrenje. Već sada možete dodati kombi, fotografije i cijene; na stranici se pojavljuje nakon odobrenja.
+            Vaš račun čeka odobrenje. Već sada možete dodati vozilo, fotografije i cijene; na stranici se pojavljuje nakon odobrenja.
           </p>
         )}
         {error && <p className="alert" role="alert">{error}</p>}

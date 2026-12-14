@@ -56,6 +56,8 @@ export interface ContractData {
   handover?: HandoverVideo[];
   /** Whether the customer can film the return now, and until which day. */
   renterRecording?: { open: boolean; from: string; until: string };
+  /** The customer asked the owner to film every side at return. */
+  returnVideo?: boolean;
   renter: { name: string; jmb: string; idNumber: string; licenseNumber: string; address: string; phone: string; email: string };
   van: { name: string; year: number; location: string };
   start: string;

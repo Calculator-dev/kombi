@@ -72,15 +72,15 @@ export function SpinManager({ van, onSaved }: { van: OwnerVan; onSaved: (v: Owne
         <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
         <span>
           <strong>360° pogled {on ? "uključen" : "isključen"}</strong>
-          <small>Kupci povlače prstom ili mišem i okreću kombi sa svih strana.</small>
+          <small>Kupci povlače prstom ili mišem i okreću vozilo sa svih strana.</small>
         </span>
       </button>
 
       {on && (
         <>
           <p className="lead" style={{ margin: 0 }}>
-            Zamislite sat oko kombija gledano odozgo: prednji dio je na 12 h. Stanite na svaku poziciju od 12 do 11 h, uvijek
-            na istoj udaljenosti (5–6 m) i u visini grudi, s cijelim kombijem u kadru. Najbolje po oblačnom vremenu.
+            Zamislite sat oko vozila gledano odozgo: prednji dio je na 12 h. Stanite na svaku poziciju od 12 do 11 h, uvijek
+            na istoj udaljenosti (5–6 m) i u visini grudi, s cijelim vozilom u kadru. Najbolje po oblačnom vremenu.
           </p>
           {filled === SPIN_SLOTS ? (
             <p className="ok-box">Svih {SPIN_SLOTS} fotografija je tu. 360° pogled se prikazuje na stranici kombija.</p>
