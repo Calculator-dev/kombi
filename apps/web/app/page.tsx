@@ -1,10 +1,11 @@
 import { FinderPage } from "@/components/FinderPage";
 import { dict } from "@/lib/i18n";
+import { pageMeta } from "@/lib/seo";
 import { getVans } from "@/lib/vans";
 
 export const revalidate = 60;
 
-export const metadata = { alternates: { canonical: "/", languages: { bs: "/", en: "/en" } } };
+export const metadata = pageMeta("bs", "/");
 
 export default async function HomePage() {
   const t = dict("bs").home;

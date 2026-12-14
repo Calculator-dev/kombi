@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { CookieSettingsLink } from "@/components/CookieConsent";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { pageMeta } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Kolačići",
   description: "Koje kolačiće koristi kombi.ba, zašto, i kako promijeniti izbor.",
-  alternates: { canonical: "/kolacici", languages: { bs: "/kolacici", en: "/en/kolacici" } },
+  ...pageMeta("bs", "/kolacici"),
 };
 
 const COOKIES: [string, string, string, string][] = [

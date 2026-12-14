@@ -3,6 +3,8 @@
  * the rental contract and the emails stay in Bosnian. What owners type
  * themselves (descriptions, extras, rental terms) is shown as they wrote it.
  */
+import type { Category } from "@kombi/shared";
+
 export type Locale = "bs" | "en";
 
 /** Pages that exist in English too, under /en. */
@@ -274,9 +276,29 @@ const bs = {
     loading: "Učitavam…",
     more: (n: number) => `Učitaj još (${n})`,
     sorts: { total: "Najjeftinije ukupno", daily: "Najjeftinije po danu", seats: "Najviše sjedišta", newest: "Najnovije godište" },
-    metaTitle: "Auta i kombiji za najam — filtrirajte po broju putnika, prtljagu i opremi",
-    metaDescription:
-      "Sva auta i kombiji za najam na jednom mjestu. Odaberite datume, broj putnika i kofera, mjenjač i opremu, i odmah vidite slobodna vozila, s tačnom cijenom gdje je vlasnik objavio.",
+    /** Title and description of /kombiji, for all vehicles or one type. */
+    meta: {
+      all: [
+        "Auta, kombiji i motori za najam — sve na jednom mjestu",
+        "Sva auta, kombiji i motori za najam na jednom mjestu. Odaberite datume, broj putnika i opremu i odmah vidite slobodna vozila i cijene.",
+      ],
+      passenger: [
+        "Putnički kombiji za najam — 8 i 9 sjedišta, bez vozača",
+        "Putnički kombiji za najam u BiH, bez vozača. Odaberite datume i broj putnika i odmah vidite slobodne kombije, s tačnom cijenom gdje je vlasnik objavio.",
+      ],
+      cargo: [
+        "Teretni kombiji za najam — selidbe i prevoz stvari",
+        "Teretni kombiji za najam bez vozača: tovarni prostor, nosivost i cijene na jednom mjestu. Odaberite datume i odmah vidite koji su kombiji slobodni.",
+      ],
+      car: [
+        "Auta za najam — rent a car bez vozača u BiH",
+        "Auta za najam bez vozača u BiH. Odaberite datume, mjenjač i gorivo i odmah vidite slobodna auta, s tačnom cijenom gdje je vlasnik objavio.",
+      ],
+      moto: [
+        "Motori za najam — rent a motor u BiH",
+        "Motori za najam u BiH. Odaberite datume i odmah vidite slobodne motore, uslove najma i cijenu gdje je vlasnik objavio.",
+      ],
+    } as Record<"all" | Category, [string, string]>,
   },
   fuels: { Dizel: "Dizel", Benzin: "Benzin", Hibrid: "Hibrid", Električni: "Električni" } as Record<string, string>,
   gearboxes: { Manuelni: "Manuelni", Automatski: "Automatski" } as Record<string, string>,
@@ -764,9 +786,28 @@ const en: Dict = {
     loading: "Loading…",
     more: (n: number) => `Load more (${n})`,
     sorts: { total: "Cheapest in total", daily: "Cheapest per day", seats: "Most seats", newest: "Newest" },
-    metaTitle: "Cars and vans for rent — filter by passengers, luggage and equipment",
-    metaDescription:
-      "Every car and van for rent in one place. Pick dates, passengers, suitcases, gearbox and equipment, and instantly see available vehicles, with the exact price where the owner lists one.",
+    meta: {
+      all: [
+        "Cars, vans and motorbikes for rent — all in one place",
+        "Every car, van and motorbike for rent in one place. Pick dates, passengers and equipment and instantly see available vehicles and prices.",
+      ],
+      passenger: [
+        "Passenger vans for rent — 8 and 9 seats, self-drive",
+        "Passenger vans for rent in Bosnia and Herzegovina, self-drive. Pick dates and passengers and instantly see available vans, with the exact price where listed.",
+      ],
+      cargo: [
+        "Cargo vans for rent — moving house and bulky items",
+        "Cargo vans for rent, self-drive: load space, payload and prices in one place. Pick your dates and instantly see which vans are available.",
+      ],
+      car: [
+        "Cars for rent — self-drive car hire in Bosnia",
+        "Self-drive car rental in Bosnia and Herzegovina. Pick dates, gearbox and fuel and instantly see available cars, with the exact price where listed.",
+      ],
+      moto: [
+        "Motorbikes for rent in Bosnia and Herzegovina",
+        "Motorbike rental in Bosnia and Herzegovina. Pick your dates and instantly see available motorbikes, rental terms and the price where the owner lists one.",
+      ],
+    } as Record<"all" | Category, [string, string]>,
   },
   fuels: { Dizel: "Diesel", Benzin: "Petrol", Hibrid: "Hybrid", Električni: "Electric" },
   gearboxes: { Manuelni: "Manual", Automatski: "Automatic" },

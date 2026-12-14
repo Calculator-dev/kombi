@@ -5,6 +5,8 @@ import { dict } from "./i18n";
 const COMPANY = {
   name: "Obrtnička djelatnost Staze Kotromanića",
   owner: "Bakir Hadžiahmetović",
+  street: "Geteova 15",
+  postalCode: "71000",
   address: "Geteova 15, Sarajevo",
   idNumber: "4304350010002",
 };
@@ -12,7 +14,7 @@ const COMPANY = {
 /** Business details shown across the site. */
 export const SITE = {
   name: "kombi.ba",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://kombi.ba",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.kombi.ba",
   city: "Sarajevo",
   email: "info@kombi.ba",
   replyWithin: "2 sata",
@@ -55,7 +57,7 @@ export const LANDINGS: Record<string, Landing> = {
   "najam-kombija-sarajevo": {
     title: "Najam kombija Sarajevo — kombiji za 8 i 9 osoba, bez vozača",
     description:
-      "Najam kombija u Sarajevu: putnički kombiji za 8 i 9 osoba, bez vozača. Slobodni termini, uslovi i cijene na jednom mjestu, preuzimanje po dogovoru, bez plaćanja unaprijed.",
+      "Najam kombija u Sarajevu: putnički kombiji za 8 i 9 osoba, bez vozača. Slobodni termini, uslovi i cijene na jednom mjestu, bez plaćanja unaprijed.",
     h1: ["Najam kombija", "u Sarajevu"],
     intro:
       "Putnički kombiji za 8 i 9 osoba, bez vozača. Odaberite datume i vidite koji su slobodni, gdje se preuzimaju i koliko koštaju.",
@@ -125,7 +127,7 @@ export const LANDINGS: Record<string, Landing> = {
   "rent-a-kombi-aerodrom-sarajevo": {
     title: "Rent a kombi Aerodrom Sarajevo — preuzimanje na aerodromu",
     description:
-      "Kombi za cijelu porodicu na Aerodromu Sarajevo. Idealno za porodice i grupe iz dijaspore. Rezervacija bez plaćanja unaprijed, uslovi i cijena dostave na stranici.",
+      "Kombi za porodicu ili grupu na Aerodromu Sarajevo, idealno za dijasporu. Rezervacija bez plaćanja unaprijed; uslovi i cijena dostave na stranici kombija.",
     h1: ["Kombi na", "aerodromu"],
     intro:
       "Slijećete s porodicom ili grupom? Kod iznajmljivača koji nude aerodrom kombi vas čeka na Aerodromu Sarajevo, a vraćate ga tamo gdje se dogovorite.",
@@ -148,7 +150,7 @@ export const LANDINGS: Record<string, Landing> = {
   "najam-teretnog-kombija": {
     title: "Najam teretnog kombija — selidbe i prevoz kabastih stvari",
     description:
-      "Iznajmite teretni kombi bez vozača za selidbu, namještaj, bijelu tehniku ili građevinski materijal. Tovarni prostor, nosivost i uslovi na stranici svakog kombija.",
+      "Iznajmite teretni kombi bez vozača za selidbu, namještaj, bijelu tehniku ili građevinski materijal. Tovarni prostor, nosivost i uslovi kod svakog kombija.",
     h1: ["Teretni kombi", "za kabaste stvari"],
     intro:
       "Selidba, novi kauč, mašina za veš ili materijal za gradilište. Odaberite datume i vidite koji su teretni kombiji slobodni, koliko stane u njih i koliko koštaju.",
@@ -190,7 +192,7 @@ export const LANDINGS: Record<string, Landing> = {
     ],
   },
   "cijena-najma-kombija": {
-    title: "Cijena najma kombija — stvarne cijene iz ponude i šta ulazi u cijenu",
+    title: "Cijena najma kombija — stvarne cijene i šta ulazi u cijenu",
     description:
       "Koliko košta najam kombija u BiH? Stvarni raspon cijena iz ponude, sezonske cijene, popust za 7+ dana, depozit i dodaci, sve javno prije upita.",
     h1: ["Cijena najma", "kombija"],

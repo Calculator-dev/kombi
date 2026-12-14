@@ -138,7 +138,7 @@ All routes are under `/api`. The website forwards `/api/*` to the API (see
 - Self-hosted fonts (no Google Fonts request).
 - `/admin` and `/rezervacija` are excluded from indexing.
 
-After launch: set up Google Search Console and submit `https://kombi.ba/sitemap.xml`,
+After launch: set up Google Search Console and submit `https://www.kombi.ba/sitemap.xml`,
 and create a Google Business Profile.
 
 ## Analytics (Google Tag Manager) and cookies

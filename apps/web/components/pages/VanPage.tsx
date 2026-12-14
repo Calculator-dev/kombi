@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { dict, localePath, type Locale } from "@/lib/i18n";
+import { pageMeta } from "@/lib/seo";
 import { getVan } from "@/lib/vans";
 import { Footer } from "../Footer";
 import { Gallery } from "../Gallery";
@@ -28,16 +29,13 @@ export async function vanMetadata(slug: string, locale: Locale): Promise<Metadat
   return {
     title,
     description,
-    alternates: {
-      canonical: localePath(locale, `/kombi/${slug}`),
-      languages: { bs: `/kombi/${slug}`, en: `/en/kombi/${slug}` },
-    },
-    openGraph: {
-      title,
-      description,
-      locale: locale === "en" ? "en_US" : "bs_BA",
-      images: image ? [{ url: image.url, width: image.width, height: image.height }] : undefined,
-    },
+    ...pageMeta(locale, `/kombi/${slug}`, {
+      openGraph: {
+        title,
+        description,
+        ...(image && { images: [{ url: image.url, width: image.width, height: image.height, alt: van.name }] }),
+      },
+    }),
   };
 }
 

@@ -1,22 +1,29 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { searchToQuery, vanSearchSchema } from "@kombi/shared";
-import { dict, localePath, type Locale } from "@/lib/i18n";
+import { CATEGORIES, searchToQuery, vanSearchSchema } from "@kombi/shared";
+import { dict, type Locale } from "@/lib/i18n";
+import { pageMeta } from "@/lib/seo";
 import { searchVans } from "@/lib/vans";
 import { Footer } from "../Footer";
 import { Header } from "../Header";
 import { KombijiSearch } from "../KombijiSearch";
 
-export function searchMetadata(locale: Locale): Metadata {
-  const t = dict(locale).results;
+export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+/**
+ * Each vehicle type (?type=cargo …) is its own page with its own title. Other
+ * filters (dates, seats, search) point search engines back to that page.
+ */
+export async function searchMetadata(locale: Locale, searchParams: SearchParams): Promise<Metadata> {
+  const { type } = await searchParams;
+  const category = CATEGORIES.find((c) => c === type);
+  const [title, description] = dict(locale).results.meta[category ?? "all"];
   return {
-    title: t.metaTitle,
-    description: t.metaDescription,
-    alternates: { canonical: localePath(locale, "/kombiji"), languages: { bs: "/kombiji", en: "/en/kombiji" } },
+    title,
+    description,
+    ...pageMeta(locale, category ? `/kombiji?type=${category}` : "/kombiji", { openGraph: { title, description } }),
   };
 }
-
-export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /** /kombiji: every van, with filters. */
 export async function SearchPage({ searchParams, locale }: { searchParams: SearchParams; locale: Locale }) {

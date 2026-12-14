@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { CookieSettingsLink } from "@/components/CookieConsent";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { pageMeta } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Cookies",
   description: "Which cookies kombi.ba uses, why, and how to change your choice.",
-  alternates: { canonical: "/en/kolacici", languages: { bs: "/kolacici", en: "/en/kolacici" } },
+  ...pageMeta("en", "/kolacici"),
 };
 
 const COOKIES: [string, string, string, string][] = [

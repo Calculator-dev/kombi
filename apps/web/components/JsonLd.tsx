@@ -1,13 +1,28 @@
 import type { PublicVan } from "@kombi/shared";
 import { dict, type Locale } from "@/lib/i18n";
-import { SITE } from "@/lib/site";
+import { SITE, type LandingQA } from "@/lib/site";
 
 const FUEL: Record<string, string> = { Dizel: "Diesel", Benzin: "Gasoline", Hibrid: "Hybrid", Električni: "Electric" };
 
 /** Structured data so Google can show the business, prices and FAQ in results. */
-export function JsonLd({ path = "/", fromPrice, van, locale = "bs" }: { path?: string; fromPrice?: number | null; van?: PublicVan; locale?: Locale }) {
+export function JsonLd({
+  path = "/",
+  fromPrice,
+  van,
+  faq,
+  locale = "bs",
+}: {
+  path?: string;
+  fromPrice?: number | null;
+  van?: PublicVan;
+  /** A landing page's own questions; a van's page uses the common ones. */
+  faq?: LandingQA[];
+  locale?: Locale;
+}) {
   const en = locale === "en";
   const price = (van ? (van.pricing.priceOnRequest ? undefined : van.pricing.dailyRate) : fromPrice) ?? undefined;
+  // Only questions shown on the page are described.
+  const questions = van ? dict(locale).faq.items : faq;
   const data = [
     {
       "@context": "https://schema.org",
@@ -18,7 +33,13 @@ export function JsonLd({ path = "/", fromPrice, van, locale = "bs" }: { path?: s
       priceRange: price ? (en ? `from ${price} KM/day` : `od ${price} KM/dan`) : undefined,
       currenciesAccepted: "BAM, EUR",
       areaServed: [en ? "Bosnia and Herzegovina" : "Bosna i Hercegovina"],
-      address: { "@type": "PostalAddress", addressLocality: SITE.city, addressCountry: "BA" },
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: SITE.company.street,
+        postalCode: SITE.company.postalCode,
+        addressLocality: SITE.city,
+        addressCountry: "BA",
+      },
       makesOffer: van
         ? {
             "@type": "Offer",
@@ -41,12 +62,11 @@ export function JsonLd({ path = "/", fromPrice, van, locale = "bs" }: { path?: s
           }
         : undefined,
     },
-    // The questions are shown only on a van's page, so only that page describes them.
-    van
+    questions?.length
       ? {
           "@context": "https://schema.org",
           "@type": "FAQPage",
-          mainEntity: dict(locale).faq.items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+          mainEntity: questions.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
         }
       : null,
   ].filter(Boolean);
